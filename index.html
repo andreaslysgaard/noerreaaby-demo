@@ -345,7 +345,7 @@ body.fullchat .p-head .fc.l{left:6px}body.fullchat .p-head .fc.r{right:8px;font-
 <script>/* Demo-udgave: erstatter Claudes database og AI med en lokal database i browseren
    og en simuleret SMS-agent, der kender de faste flows i prototypen. */
 (function(){
-const KEY="naa-demo-db-v1", BASE="2026-11-27";
+const KEY="naa-demo-db-v2", BASE="2026-11-27";
 const DAY=864e5;
 const pad=n=>String(n).padStart(2,"0");
 const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -402,150 +402,225 @@ function autoApprove(){
 listeners.push({col:"events",cb:autoApprove});
 
 /* ---------- Simuleret SMS-agent ---------- */
-const HUSK="Skriv det hele i én SMS, så er du hurtigt færdig:\nHvad: (fx Julebanko)\nHvornår: (fx lør 5/12 kl. 14-16)\nHvor: (fx Hallen)\nPris: (fx 20 kr. eller gratis)\nTilmelding: (ja eller nej)\nMad og drikke: (hvis der er noget)";
-const STEDER=["Hallen, lille sal","Hallen","Stationen","Kirken","Skolen","Biblioteket","Spejderhytten","Mountainbikesporet","Udendørs i byen"];
+const HUSK="Skriv det hele i én SMS, så er du hurtigt færdig:\nHvad: (fx Julebanko)\nHvornår: (fx lør 5/12 kl. 14-16)\nHvor: (fx Stationen)\nPris: (fx 20 kr. eller gratis)\nTilmelding: (ja eller nej)\nMad og drikke: (hvis der er noget)\n\nDu skal ikke skrive det perfekt. Jeg spørger, hvis noget mangler.";
+/* Mødesteder i Nørre Aaby (navne og adresser fra offentlige kilder; ledere og telefonnumre er eksempler) */
+const VENUES=[
+ {id:"Stationen, Pakhuset",keys:["pakhuset"],n:"Pakhuset på Stationen",til:"koncerter, fester og større events"},
+ {id:"Stationen, Jernbanecaféen",keys:["jernbanecaf","caféen","cafeen"],n:"Jernbanecaféen på Stationen",til:"kaffe, fællesspisning og små arrangementer"},
+ {id:"Stationen",keys:["stationen","fællesskabshus","faellesskabshus","fin"],n:"Stationen – Fællesskabshuset ved Jernbanevej",til:"møder, caféarrangementer, foredrag og fællesspisning"},
+ {id:"Hallen, lille sal",keys:["lille sal"],n:"den lille sal i Vestfynshallerne",til:"træning og mindre hold"},
+ {id:"Hallen",keys:["vestfynshal","hallen","hal 1","hal 2","hal 3","idrætscent","idrætsvej"],n:"Vestfynshallerne (Vestfyns Kultur- og Idrætscenter), Idrætsvej 9",til:"idræt, stævner, loppemarkeder og store arrangementer"},
+ {id:"Svømmecentret",keys:["svømme","svømmehal"],n:"Vestfyns Svømmecenter ved Vestfynshallerne",til:"svømning og vandaktiviteter"},
+ {id:"Biblioteket",keys:["bibliotek"],n:"Nørre Aaby Bibliotek, Østergade 19",til:"strikkecafé, læsekreds, børneaktiviteter og små foredrag"},
+ {id:"Kirken",keys:["kirke"],n:"Nørre Aaby Kirke, Præstegaardsvej 11",til:"koncerter, babysalmesang og kirkelige arrangementer"},
+ {id:"Skolen",keys:["skole"],n:"Nørre Aaby Skole",til:"arrangementer for børn og familier"},
+ {id:"Rolund Forsamlingshus",keys:["rolund","forsamlingshus"],n:"Rolund Forsamlingshus, Gl. Assensvej",til:"fester, spisning og generalforsamlinger"},
+ {id:"Biografen",keys:["bio","biograf"],n:"Nørre Åby Bio",til:"film og foredrag med lærred"},
+ {id:"Torvet",keys:["torvet","rådhus","raadhus"],n:"Torvet foran det gamle rådhus",til:"markeder og udendørs arrangementer"},
+ {id:"Spejderhytten",keys:["spejder"],n:"KFUM-spejdernes hytte",til:"bål, løb og udendørs aktiviteter"},
+ {id:"Mountainbikesporet",keys:["mtb","mountainbike","sporet"],n:"Mountainbikesporet",til:"cykelløb og ture"},
+ {id:"Udendørs i byen",keys:["udendørs","ved brugsen","i byen"],n:"udendørs i byen",til:"optog, juletræ og byfester"}
+];
+window.__VENUES=VENUES;
+const PN=[["bibliotek","Nørre Aaby Bibliotek"],["bager","Bageren"],["vestfynshal","Vestfynshallerne"],["hallen","Vestfynshallerne"],["idrætscent","Vestfynshallerne"],["svømme","Vestfyns Svømmecenter"],["jernbanecaf","Jernbanecaféen"],["pakhus","Stationen – Fællesskabshuset"],["fællesskabshus","Stationen – Fællesskabshuset"],["togstation","Togstationen"],["toget","Togstationen"],["stationen","Stationen – Fællesskabshuset"],["kirke","Nørre Aaby Kirke"],["skole","Nørre Aaby Skole"],["rolund","Rolund Forsamlingshus"],["forsamlingshus","Rolund Forsamlingshus"],["bio","Nørre Åby Bio"],["torvet","Torvet"],["brugsen","Dagligvarebutikken"],["butik","Dagligvarebutikken"],["dagligvare","Dagligvarebutikken"],["pizza","Pizzeriaet"],["frisør","Frisøren"]];
+const placeName=t=>{const x=PN.find(([k])=>t.includes(k));return x?x[1]:null;};
+const findVenue=t=>VENUES.find(v=>v.keys.some(k=>t.includes(k)));
 const MDR=["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"];
 const UGEDAG=[["søn",0],["man",1],["tir",2],["ons",3],["tor",4],["fre",5],["lør",6]];
-const st={draft:null,waitJa:false,waitOrg:false,collecting:false};
+const st={draft:null,waitJa:false,waitOrg:false,collecting:false,turns:0,misses:0,lastList:null};
 const lc=s=>String(s||"").toLowerCase();
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 function parseDate(t){
   const T=todayD();let m;
+  if(/i overmorgen/.test(t))return isoOf(new Date(+T+2*DAY));
   if(/i morgen/.test(t))return isoOf(new Date(+T+DAY));
-  if(/i dag/.test(t))return isoOf(T);
-  if((m=t.match(/(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\s*(?:kr|:))/))){const d=+m[1],mo=+m[2]-1;let y=T.getFullYear();let c=new Date(y,mo,d);if(c<T)c=new Date(y+1,mo,d);return isoOf(c);}
-  for(let i=0;i<12;i++){const r=new RegExp("(\\d{1,2})\\.?\\s*"+MDR[i]);if((m=t.match(r))){let c=new Date(T.getFullYear(),i,+m[1]);if(c<T)c=new Date(T.getFullYear()+1,i,+m[1]);return isoOf(c);}}
-  for(const [w,n] of UGEDAG){if(new RegExp("\\b"+w+"(dag)?\\b").test(t)){let c=new Date(T);do{c=new Date(+c+DAY);}while(c.getDay()!==n);return isoOf(c);}}
+  if(/i dag|i aften/.test(t))return isoOf(T);
+  if((m=t.match(/(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\s*(?:kr|:|\d))/))){const d=+m[1],mo=+m[2]-1;if(mo>=0&&mo<12&&d>0&&d<32){let c=new Date(T.getFullYear(),mo,d);if(c<T)c=new Date(T.getFullYear()+1,mo,d);return isoOf(c);}}
+  for(let i=0;i<12;i++){const r=new RegExp("(\\d{1,2})\\.?\\s*"+MDR[i].slice(0,3));if((m=t.match(r))){let c=new Date(T.getFullYear(),i,+m[1]);if(c<T)c=new Date(T.getFullYear()+1,i,+m[1]);return isoOf(c);}}
+  for(const [w,n] of UGEDAG){if(new RegExp("\\b(på |på næste |næste )?"+w+"(dag)?\\b").test(t)){let c=new Date(T);do{c=new Date(+c+DAY);}while(c.getDay()!==n);return isoOf(c);}}
   return null;
 }
 const hhmm=(h,mi)=>`${pad(+h)}:${pad(+(mi||0))}`;
 function parseTime(t){let m;
-  if((m=t.match(/(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|til)\s*(\d{1,2})(?:[:.](\d{2}))?(?!\s*(?:kr|\/))/)))return{start:hhmm(m[1],m[2]),slut:hhmm(m[3],m[4])};
-  if((m=t.match(/kl\.?\s*(\d{1,2})(?:[:.](\d{2}))?/)))return{start:hhmm(m[1],m[2])};
+  if((m=t.match(/(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|til)\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?(?!\s*(?:kr|\/|\d))/))&&+m[1]<24&&+m[3]<24&&+m[3]>+m[1])return{start:hhmm(m[1],m[2]),slut:hhmm(m[3],m[4])};
+  if((m=t.match(/(?:slut|sluttid|slutter|til)\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?/))&&!/kl\.?\s*\d{1,2}\s*(?:-|til)/.test(t)&&+m[1]<24){const o={slut:hhmm(m[1],m[2])};const s2=t.match(/(?:fra|start)\s*(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?/);if(s2)o.start=hhmm(s2[1],s2[2]);return o;}
+  if((m=t.match(/kl\.?\s*(\d{1,2})(?:[:.](\d{2}))?/))&&+m[1]<24)return{start:hhmm(m[1],m[2])};
   return{};}
 function parseEvent(raw){
   const t=lc(raw),o={};let m;
   if((m=raw.match(/hvad\s*:\s*([^\n]+)/i)))o.titel=m[1].trim();
   const d=parseDate(t);if(d)o.dato=d;
   Object.assign(o,parseTime(t));
-  const sted=STEDER.find(s=>t.includes(lc(s).split(",")[0])&&(!s.includes("lille")||t.includes("lille")));if(sted)o.sted=sted;
-  if(/gratis|ingen entré|(^|[^\d])0 kr/.test(t))o.pris="Gratis";else if((m=t.match(/(\d+)\s*kr\.?((?:\s*(?:pr\.?|per|for)\s*[a-zæøå]+)?)/)))o.pris=(m[1]+" kr."+m[2]).replace(/\s+/g," ").trim();
-  if(/(ingen|uden|ikke)\s+tilmelding|tilmelding\s*:?\s*nej/.test(t))o.tilmelding="Ingen tilmelding";else if(/tilmelding\s*:?\s*ja|med tilmelding|tilmelding nødvendig/.test(t))o.tilmelding="Ja, tilmelding";
+  const v=findVenue(t);if(v)o.sted=v.id;
+  if(/gratis|ingen entré|det er gratis|(^|[^\d])0 kr/.test(t))o.pris="Gratis";else if((m=t.match(/(\d+)\s*kr\.?((?:\s*(?:pr\.?|per|for)\s*[a-zæøå]+)?)/)))o.pris=(m[1]+" kr."+m[2]).replace(/\s+/g," ").trim();
+  if(/(ingen|uden|ikke)\s+(brug for\s+)?tilmelding|tilmelding\s*:?\s*nej|bare mød op/.test(t))o.tilmelding="Ingen tilmelding";else if(/tilmelding\s*:?\s*ja|ja,?\s*(til\s*)?tilmelding|med tilmelding|tilmelding nødvendig|skal tilmelde/.test(t))o.tilmelding="Ja, tilmelding";
   if((m=raw.match(/mad og drikke\s*:\s*([^\n]+)/i)))o.mad=m[1].trim();
-  else if((m=raw.match(/(kaffe[^\n.]*|æbleskiver[^\n.]*|kage[^\n.]*|pølser[^\n.]*|mad[^\n.]*)/i)))o.mad=m[1].trim();
-  if(!o.titel){const first=raw.split(/[\n,.]/)[0].replace(/\b(lør|søn|man|tir|ons|tor|fre)(dag)?\b.*$/i,"").replace(/\bkl\b.*$/i,"").replace(/\d.*$/,"").replace(/^(vi (vil )?(holde|lave)|jeg vil (gerne )?(holde|lave)|opret)\s*/i,"").trim();if(first&&first.length>2&&first.length<50&&!/^(ja|nej|hej)$/i.test(first))o.titel=first.charAt(0).toUpperCase()+first.slice(1);}
+  else if((m=raw.match(/(kaffe[^\n.]*|æbleskiver[^\n.]*|kage[^\n.]*|pølser[^\n.]*|gløgg[^\n.]*|smørrebrød[^\n.]*|aftensmad[^\n.]*)/i)))o.mad=m[1].trim();
+  if(!o.titel){const first=raw.split(/[\n,.]/)[0].replace(/\b(på )?(lør|søn|man|tir|ons|tor|fre)(dag)?\b.*$/i,"").replace(/\bkl\b.*$/i,"").replace(/\bi (stationen|hallen|kirken|biblioteket|pakhuset).*$/i,"").replace(/\d.*$/,"").replace(/^(hej[,!]?\s*)?(vi (vil )?(gerne )?(holde|lave|have)( et| en)?|jeg vil (gerne )?(holde|lave|oprette)( et| en)?|opret( et| en)?|der skal være( et| en)?)\s*/i,"").trim();if(first&&first.length>2&&first.length<50&&!/^(ja|nej|hej|tak|arrangement)$/i.test(first))o.titel=first.charAt(0).toUpperCase()+first.slice(1);}
   return o;
 }
-const LBL={titel:"hvad det er",dato:"dato",start:"starttid",slut:"sluttid",sted:"sted",pris:"pris",tilmelding:"om man skal tilmelde sig (ja eller nej)"};
+const LBL={titel:"hvad arrangementet hedder",dato:"datoen",start:"hvornår det starter",slut:"hvornår det slutter",sted:"hvor det skal foregå",pris:"prisen (eller om det er gratis)",tilmelding:"om man skal tilmelde sig (ja eller nej)"};
+const EKS={titel:"fx \"Julebanko\"",dato:"fx \"lør 12/12\"",start:"fx \"kl. 14\"",slut:"fx \"til kl. 16\"",sted:"fx Stationen, Vestfynshallerne eller Biblioteket",pris:"fx \"20 kr.\" eller \"gratis\"",tilmelding:"\"ja\" eller \"nej\""};
 const missing=d=>["titel","dato","start","slut","sted","pris","tilmelding"].filter(k=>!d[k]);
 const joinDa=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" og "+a[a.length-1];
 const DAGE=["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
 const dagTxt=iso=>{const d=new Date(iso+"T12:00:00");return `${DAGE[d.getDay()]} d. ${d.getDate()}. ${MDR[d.getMonth()]}`;};
 const tTxt=x=>x.replace(":00","").replace(":",".");
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const MENU="Jeg kan hjælpe dig med:\n1. Hvad der sker i byen\n2. At oprette et arrangement\n3. At finde et mødested\n4. At tilmelde dig noget\nSkriv bare et tal eller dit spørgsmål med dine egne ord.";
 
 async function agent(text,tools,first){
   const T=n=>tools.find(x=>x.name===n);const call=async(n,a)=>{const x=T(n);return x?await x.execute(a):{fejl:"ukendt værktøj"};};
-  const t=lc(text).trim();
-  const intro=first?"Hej, jeg er en computer, der hjælper med spørgsmål om byen. ":"";
-
+  let t=lc(text).trim();
+  const intro=first?"Hej! Jeg er Nørre Aaby-hjælperen, en computer der hjælper med byens arrangementer. ":"";
   const ORGS=[["borgerforening","Borgerforeningen"],["røde kors","Røde Kors"]];
+
+  /* Menuvalg med tal */
+  if(/^[1-4]\.?$/.test(t)){t={"1":"hvad sker der de næste dage","2":"jeg vil gerne oprette et arrangement","3":"hvor kan vi holde et møde","4":"tilmeld"}[t[0]];}
+
   async function doCreate(){
     const d=st.draft;
-    const r=await call("opret_arrangement",{titel:d.titel,forening:d.forening||"",dato:d.dato,start:d.start,slut:d.slut,sted:d.sted,pris:d.pris,tilmelding:d.tilmelding,mad:d.mad||"",beskrivelse:`${d.titel} i ${d.sted}.`,kategorier:[]});
-    if(r&&r.ok){st.draft=null;st.waitJa=st.waitOrg=st.collecting=false;const w=Array.isArray(r.venter_paa)?joinDa(r.venter_paa):r.venter_paa;return `Tak! Det er sendt til godkendelse hos ${w}. Du får en SMS, når de har svaret.`;}
-    if(r&&r.fejl&&/hvilken forening/i.test(r.fejl)){st.waitOrg=true;return "Hvilken forening er det for: "+r.fejl.replace(/^.*?:\s*/,"")+"?";}
+    const r=await call("opret_arrangement",{titel:d.titel,forening:d.forening||"",dato:d.dato,start:d.start,slut:d.slut,sted:d.sted,pris:d.pris,tilmelding:d.tilmelding,mad:d.mad||"",beskrivelse:`${d.titel}. ${d.mad?"Der er "+lc(d.mad)+". ":""}Alle er velkomne.`,kategorier:[]});
+    if(r&&r.ok){st.draft=null;st.waitJa=st.waitOrg=st.collecting=false;const w=Array.isArray(r.venter_paa)?joinDa(r.venter_paa):r.venter_paa;
+      return `Tak, så er det sendt! ${cap(w)} skal sige god for det. Du behøver ikke gøre mere. Jeg skriver til dig, så snart de har svaret, og så kommer det i byens kalender.`;}
+    if(r&&r.fejl&&/hvilken forening/i.test(r.fejl)){st.waitOrg=true;return "Næsten færdig! Hvilken forening står for det: "+r.fejl.replace(/^.*?:\s*/,"")+"?";}
+    if(r&&r.fejl&&/AFVIST/.test(r.fejl)){st.draft=null;st.waitJa=false;return "Det kan desværre ikke komme i byens fælles kalender, fordi kalenderen er for hele byen, også børn. Skriv gerne, hvis du vil oprette noget andet.";}
     st.draft=null;st.waitJa=st.waitOrg=st.collecting=false;
-    return (r&&r.fejl)?"Det kunne ikke oprettes: "+r.fejl.replace(/^AFVIST:\s*/,""):"Det kunne ikke oprettes. Prøv igen.";
+    return "Hov, det gik ikke helt: "+((r&&r.fejl)||"ukendt fejl")+" Prøv gerne igen, eller skriv \"opret\" for at starte forfra.";
   }
   async function summary(){
     const d=st.draft;const miss=missing(d);
-    if(miss.length){st.collecting=true;st.waitJa=false;return `Tak! Jeg mangler kun ${joinDa(miss.map(k=>LBL[k]))}.`;}
+    if(miss.length){st.collecting=true;st.waitJa=false;
+      const got=Object.keys(d).filter(k=>d[k]&&LBL[k]).length;
+      const head=got>=3?pick(["Det ser godt ud!","Godt gået, vi er næsten i mål!","Tak, det er rigtig fint."]):"Tak!";
+      if(miss.length===1)return `${head} Jeg mangler kun ${LBL[miss[0]]}, ${EKS[miss[0]]}.`;
+      return `${head} Jeg mangler kun ${joinDa(miss.map(k=>LBL[k]))}. Skriv det hele i én besked, ${miss.includes("slut")?"fx \"til kl. 16, gratis, ingen tilmelding\"":"så ordner jeg resten"}.`;}
     st.collecting=false;
-    if(d.dato<isoOf(todayD())){d.dato=null;st.collecting=true;return "Datoen er allerede passeret. Hvilken dato skal det være?";}
+    if(d.dato<isoOf(todayD())){d.dato=null;st.collecting=true;return "Den dato er desværre allerede passeret. Hvilken dato skal det være? Fx \"lør 12/12\".";}
     const ov=await call("tjek_overlap",{dato:d.dato,start:d.start,slut:d.slut,sted:d.sted});
     st.waitJa=true;
-    const o=(ov&&ov.overlap&&ov.overlap.length)?`\nObs: ${ov.overlap[0].titel} er samme dag kl. ${ov.overlap[0].tid}.`:"\nDer er ingen andre arrangementer samtidig.";
-    return `${d.titel}\n${dagTxt(d.dato)} kl. ${tTxt(d.start)}-${tTxt(d.slut)}\n${d.sted}\nPris: ${d.pris}\nTilmelding: ${d.tilmelding}${d.mad?"\nMad og drikke: "+d.mad:""}${o}\nSvar JA, så sender jeg det til godkendelse.`;
+    const v=VENUES.find(x=>x.id===d.sted);
+    const o=(ov&&ov.overlap&&ov.overlap.length)?`\nGodt at vide: ${ov.overlap[0].titel} (${ov.overlap[0].forening}) er samme dag kl. ${ov.overlap[0].tid}. Du kan godt beholde datoen, eller skrive en ny.`:"\nDer er ingen andre arrangementer samtidig, så datoen er fri.";
+    const orgs=(window.__me&&window.__me.orgs)||[];const orgQ=!d.forening&&orgs.length>1?`\nSvar fx "JA ${orgs[0]}", så ved jeg også, hvilken forening det er for.`:"\nSvar JA, så sender jeg det til godkendelse. Skriv bare, hvis noget skal rettes.";
+    return `Her er dit arrangement:\n${d.titel}\n${cap(dagTxt(d.dato))} kl. ${tTxt(d.start)}-${tTxt(d.slut)}\n${v?cap(v.n):d.sted}\nPris: ${d.pris}\nTilmelding: ${d.tilmelding}${d.mad?"\nMad og drikke: "+d.mad:""}${o}${orgQ}`;
   }
   const merge=p=>{let n=0;for(const [k,v] of Object.entries(p)){if(!v)continue;if(k==="titel"&&st.draft.titel)continue;if(st.draft[k]!==v){st.draft[k]=v;n++;}}return n;};
   const p=parseEvent(text);
 
   if(st.waitOrg){const o=ORGS.find(([k])=>t.includes(k));if(o){st.waitOrg=false;st.draft.forening=o[1];return await doCreate();}st.waitOrg=false;st.draft=null;}
   if(st.waitJa){
-    if(/^(ja|jep|yes|ok|okay|ja tak|gør det|send)\b/.test(t)){st.waitJa=false;return await doCreate();}
-    if(/^(nej|stop|annuller|fortryd)\b/.test(t)){st.waitJa=false;st.draft=null;return "Det er i orden, jeg har ikke sendt noget.";}
-    if(merge(p))return await summary();
+    if(/^(ja|jep|yes|ok|okay|ja tak|gør det|send|det er rigtigt|korrekt)\b/.test(t)){st.waitJa=false;const o=ORGS.find(([k])=>t.includes(k));if(o)st.draft.forening=o[1];return await doCreate();}
+    if(/^(nej|stop|annuller|fortryd|glem det)\b/.test(t)&&!merge(p)){st.waitJa=false;st.draft=null;return "Helt i orden, jeg har ikke sendt noget. Skriv bare, hvis du vil prøve igen senere.";}
+    if(merge(p))return "Det er rettet. "+await summary();
     st.waitJa=false;st.draft=null;
   }
-  if(st.collecting&&st.draft){const before=missing(st.draft).length;merge(p);if(missing(st.draft).length<before)return await summary();st.collecting=false;st.draft=null;}
+  if(st.collecting&&st.draft){const before=missing(st.draft).length;merge(p);
+    if(/^(ja|jo)\b/.test(t)&&!st.draft.tilmelding)st.draft.tilmelding="Ja, tilmelding";
+    if(/^nej\b/.test(t)&&!st.draft.tilmelding)st.draft.tilmelding="Ingen tilmelding";
+    if(missing(st.draft).length<before)return await summary();
+    if(!/\?|hvad sker|vejr|tilmeld|hvor kan/.test(t)){st.misses++;return "Det fangede jeg ikke helt, undskyld. "+(await summary()).replace(/^(Tak!|Det ser godt ud!|Godt gået, vi er næsten i mål!|Tak, det er rigtig fint.)\s*/,"")+"\nDu kan også skrive \"stop\", hvis du vil afbryde.";}
+    st.collecting=false;st.draft=null;}
+  if(/^(stop|afbryd|annuller)\b/.test(t))return "Det er i orden. Skriv bare, når du har brug for hjælp.";
 
-  const wantsCreate=/opret|nyt arrangement|lave et arrangement|holde et arrangement|vil gerne (lave|holde|oprette)|vi vil (holde|lave)/.test(t);
+  const wantsCreate=/opret|nyt arrangement|lave et arrangement|holde et arrangement|lave en |holde en |vil gerne (lave|holde|oprette)|vi vil (gerne )?(holde|lave)|planlægge/.test(t);
   const looksLikeEvent=!!(p.dato&&p.start)&&Object.keys(p).length>=4;
-  if(wantsCreate&&!looksLikeEvent){st.draft={};st.collecting=false;return intro+HUSK;}
-  if(looksLikeEvent&&(wantsCreate||st.draft||/hvad\s*:/.test(t)||/tilmelding|kr\.|gratis/.test(t))){st.draft=st.draft||{};merge(p);return intro+await summary();}
+  if(wantsCreate&&!looksLikeEvent){
+    if(!window.__me||!(window.__me.orgs||[]).length)return intro+"Det er kun foreninger, der kan oprette arrangementer. Er du med i en forening, så tal med jeres formand, så kan de hjælpe dig i gang.";
+    st.draft={};if(Object.keys(p).length){merge(p);if(Object.keys(st.draft).length>=2)return intro+await summary();}
+    st.collecting=true;return intro+(first?"\n":"")+"Hvor dejligt, at du vil lave noget for byen! "+HUSK;}
+  if(looksLikeEvent&&(wantsCreate||/hvad\s*:/.test(t)||/tilmelding|kr\b|kr\.|gratis/.test(t))){st.draft={};merge(p);return intro+await summary();}
+
+  /* Mødesteder */
+  if(/mødested|lokale|hvor kan (vi|man|jeg)|hvor skal (vi|man)|plads til|samlingssted|steder at mødes|leje/.test(t)){
+    const n=(t.match(/(\d+)\s*(personer|mennesker|stk|deltagere|gæster)?/)||[])[1];const ppl=n?+n:0;
+    let l;
+    if(/fest|koncert|musik|dans/.test(t))l=["Stationen, Pakhuset","Rolund Forsamlingshus","Hallen"];
+    else if(/idræt|sport|bold|stævne|motion|loppe/.test(t))l=["Hallen","Hallen, lille sal","Torvet"];
+    else if(/børn|familie/.test(t))l=["Biblioteket","Hallen","Spejderhytten"];
+    else if(/udendørs|ude|marked/.test(t))l=["Torvet","Spejderhytten","Udendørs i byen"];
+    else if(ppl>80)l=["Hallen","Stationen, Pakhuset","Rolund Forsamlingshus"];
+    else l=["Stationen","Biblioteket","Stationen, Jernbanecaféen"];
+    const vs=l.map(id=>VENUES.find(v=>v.id===id));
+    return intro+`Gode mødesteder${ppl?" til "+ppl+" personer":""}:\n`+vs.map(v=>`• ${cap(v.n)}: ${v.til}`).join("\n")+"\nVil du oprette noget et af stederne, så skriv \"opret\". Så tjekker jeg også, om stedet er ledigt.";
+  }
+  if(/fortæl om|hvad er|hvor ligger|hvor er/.test(t)&&findVenue(t)&&!/sker/.test(t)){const v=findVenue(t);return intro+`${cap(v.n)} bruges til ${v.til}. Spørg gerne "hvad sker der på ${v.id.split(",")[0].toLowerCase()}?", så finder jeg de næste arrangementer der.`;}
 
   /* Tilmeldte */
   if(/hvem (er|har) tilmeldt|hvor mange (er )?tilmeldt|tilmeldte/.test(t)){
     const q=text.replace(/.*?(til|på|for)\s+/i,"").replace(/[?!.]/g,"").trim();
     const r=await call("tilmeldte",{titel:q});
-    if(r.fejl)return "Jeg kan kun vise tilmeldte til arrangementer, du selv har oprettet. Skriv navnet på arrangementet.";
-    return `${r.i_alt} er tilmeldt ${r.titel} ${r.dag}${r.tilmeldte.length?": "+r.tilmeldte.join(", "):""}.`;
+    if(r.fejl)return "Jeg kan kun vise tilmeldte til arrangementer, du selv har oprettet. Skriv navnet på arrangementet, fx \"hvem er tilmeldt julebanko\".";
+    return r.i_alt?`Der er ${r.i_alt} tilmeldt ${r.titel} ${r.dag}: ${r.tilmeldte.join(", ")}.`:`Der er ingen tilmeldt ${r.titel} endnu. Det kommer ofte de sidste dage før, så bare rolig.`;
   }
 
   /* Tilmelding */
-  if(/skriv (mig|os)|tilmeld|vil gerne deltage|vil gerne med|meld (mig|os) til/.test(t)){
-    let n=1;if(/og min|og mine|og \w+ på|os\b|vi /.test(t))n=2;const nm=t.match(/(\d+|to|tre|fire|fem)\s*(personer|stk|voksne|i alt)/);if(nm)n={to:2,tre:3,fire:4,fem:5}[nm[1]]||+nm[1];
-    const q=text.replace(/^.*?\b(på|til)\s+/i,"").replace(/[?!.]/g,"").trim();
+  if(/skriv (mig|os)|tilmeld|vil gerne deltage|vil gerne med|meld (mig|os)|vi kommer|jeg kommer/.test(t)){
+    let n=1;if(/og min|og mine|\bos\b|\bvi\b/.test(t))n=2;const nm=t.match(/(\d+|to|tre|fire|fem|seks)\s*(personer|stk|voksne|i alt|børn)?/);if(nm&&nm[2])n={to:2,tre:3,fire:4,fem:5,seks:6}[nm[1]]||+nm[1];
+    let q=text.replace(/^.*?\b(på|til)\s+/i,"").replace(/[?!.]/g,"").trim();
+    if(/^(tilmeld|tilmeld mig|tilmelding)$/i.test(q)||q===text.trim()&&!/på|til/i.test(text)){
+      const r0=await call("find_begivenheder",{fra:isoOf(todayD()),til:isoOf(new Date(+todayD()+21*DAY))});
+      const l=(r0.arrangementer||[]).filter(x=>x.status!=="aflyst").slice(0,3);
+      return intro+"Det hjælper jeg gerne med. Hvad vil du tilmelde dig? De næste er:\n"+l.map(x=>`• ${x.titel}, ${x.dag} kl. ${x.tid}`).join("\n")+"\nSkriv fx \"skriv mig på "+lc(l[0]?l[0].titel:"julebanko")+"\".";}
     const r=await call("tilmeld_arrangement",{titel:q,antal:n});
-    if(r.ok)return `${intro}Du er tilmeldt ${r.titel}${r.antal>1?" ("+r.antal+" personer)":""} ${r.dag} kl. ${r.tid}, ${r.sted}. Pris: ${r.pris}.`;
+    if(r.ok)return `${intro}Så er du tilmeldt! ${r.titel}${r.antal>1?" for "+r.antal+" personer":""}, ${r.dag} kl. ${r.tid}, ${r.sted}. Pris: ${r.pris}. Jeg sender en påmindelse dagen før. Rigtig god fornøjelse!`;
     if(r.flere)return "Der er flere med det navn. Hvilken dag mener du: "+r.flere.map(x=>x.dag).join(" eller ")+"?";
-    return intro+"Jeg kunne ikke finde det arrangement. Skriv gerne navnet, som det står i kalenderen.";
+    if(r.fejl&&/pladser/.test(r.fejl))return "Øv, "+lc(r.fejl)+". Skal jeg skrive færre personer på?";
+    const r0=await call("find_begivenheder",{fra:isoOf(todayD()),til:isoOf(new Date(+todayD()+21*DAY))});
+    const l=(r0.arrangementer||[]).filter(x=>x.status!=="aflyst").slice(0,3);
+    return intro+`Jeg kunne ikke finde "${q}" i kalenderen. Mente du et af disse?\n`+l.map(x=>`• ${x.titel}, ${x.dag}`).join("\n");
   }
 
   /* Vejr */
-  if(/vejr|paraply|regn|regnjakke|blæse|koldt|varmt/.test(t)){
+  if(/vejr|paraply|regn|regnjakke|blæse|koldt|varmt|frost/.test(t)){
     const d=parseDate(t)||isoOf(todayD());const r=await call("vejr",{dato:d});
     const reg=/regn|byger/.test(r.vejr);
-    return `${intro}${r.dato.charAt(0).toUpperCase()+r.dato.slice(1)}: ${r.vejr}, ${r.temperatur_min} til ${r.temperatur_max} grader og ${r.vind} vind.${/paraply/.test(t)?(reg?" Ja, tag paraply med.":" Paraplyen kan blive hjemme."):""}`;
+    return `${intro}${cap(r.dato)} bliver det ${r.vejr}, ${r.temperatur_min} til ${r.temperatur_max} grader og ${r.vind} vind.${/paraply|regn/.test(t)?(reg?" Ja, tag paraplyen med.":" Paraplyen kan nok blive hjemme."):r.temperatur_max<6?" Husk en varm jakke.":""}`;
   }
 
   /* Rute */
   let m;
-  if((m=t.match(/fra\s+(?:den\s+|det\s+)?(.+?)\s+til\s+(?:den\s+|det\s+)?(.+?)[?.!]*$/))&&/gå|cykle|køre|kommer|vej|rute/.test(t)){
+  if((m=t.match(/fra\s+(?:den\s+|det\s+)?(.+?)\s+til\s+(?:den\s+|det\s+)?(.+?)[?.!]*$/))&&/gå|cykle|køre|kommer|vej|rute|finder/.test(t)){
     const tr=/cykl/.test(t)?"cykel":/kør|bil/.test(t)?"bil":"gang";
-    const r=await call("rute",{fra:m[1],til:m[2],transport:tr});
-    if(r.fejl)return intro+"Jeg kender ikke et af stederne. Prøv fx Stationen, Hallen, Biblioteket eller Bageren.";
-    return `${intro}Fra ${r.fra} til ${r.til} er der ${String(r.afstand_km).replace(".",",")} km, ca. ${r.minutter} min. ${r.vejvisning.slice(1).join(". ")}.`;
+    const r=await call("rute",{fra:placeName(m[1])||m[1],til:placeName(m[2])||m[2],transport:tr});
+    if(r.fejl)return intro+"Det sted kender jeg ikke endnu. Prøv fx Stationen, Vestfynshallerne, Biblioteket eller Kirken.";
+    return `${intro}Fra ${r.fra} til ${r.til} er der ${String(r.afstand_km).replace(".",",")} km, ca. ${r.minutter} min. ${tr==="gang"?"til fods":tr==="cykel"?"på cykel":"i bil"}. ${r.vejvisning.slice(1).join(". ")}. God tur!`;
   }
 
   /* Åbningstider */
   if(/lukker|åbner|åbent|åben|åbningstid/.test(t)){
-    const d=parseDate(t);const r=await call("aabningstider",{sted:t,dato:d||undefined});
-    if(r.fejl)return intro+"Det sted kender jeg ikke. Prøv fx Bageren, Dagligvarebutikken eller Biblioteket.";
-    return `${intro}${r.sted} har åbent ${r.aabent} ${/i dag/.test(t)||!d?"i dag":r.dag}.`;
+    const d=parseDate(t);const pn=placeName(t);const r=await call("aabningstider",{sted:pn||t,dato:d||undefined});
+    if(r.fejl)return intro+"Det sted har jeg ikke åbningstider på. Prøv fx Bageren, Biblioteket, Stationen eller Vestfynshallerne.";
+    return `${intro}${r.sted} (${r.adresse}) har åbent ${r.aabent} ${/i dag/.test(t)||!d?"i dag":r.dag}.`;
   }
 
   /* Steder */
-  if((m=t.match(/er der (?:en |et |nogen )?(.+?)\s*(?:i byen|her|\?|$)/))&&!/noget|sker/.test(t)){
+  if((m=t.match(/er der (?:en |et |nogen )?(.+?)\s*(?:i byen|her|\?|$)/))&&!/noget|sker|plads/.test(t)){
     const r=await call("find_steder",{type:m[1]});
-    if(r.note)return intro+"Det har jeg ikke på min liste. Her er nogle af byens steder: "+r.steder.slice(0,4).map(x=>x.navn).join(", ")+".";
-    return intro+"Ja: "+r.steder.slice(0,2).map(x=>`${x.navn}, ${x.adresse}`).join(" og ")+".";
+    if(r.note)return intro+"Det har jeg desværre ikke på min liste. Her er nogle af byens steder: "+r.steder.slice(0,4).map(x=>x.navn).join(", ")+".";
+    return intro+"Ja! "+r.steder.slice(0,2).map(x=>`${x.navn}, ${x.adresse}`).join(" og ")+".";
   }
 
   /* Søg i kalenderen */
-  if(/sker|arrangement|hvad er der|program|kalender|weekend|i aften|for børn|gratis|aktivitet/.test(t)){
-    const T0=todayD();let fra=isoOf(T0),til=isoOf(new Date(+T0+14*DAY)),dage="alle";
-    if(/weekend/.test(t)){let c=new Date(T0);while(c.getDay()!==6&&c.getDay()!==0)c=new Date(+c+DAY);fra=isoOf(c);til=isoOf(new Date(+c+(c.getDay()===6?1:0)*DAY));dage="weekend";}
-    else if(/i dag|i aften/.test(t))til=fra;else if(/i morgen/.test(t)){fra=til=isoOf(new Date(+T0+DAY));}
-    const a={fra,til,dage};if(/børn|familie/.test(t))a.maalgruppe="born";if(/senior|ældre/.test(t))a.maalgruppe="senior";if(/gratis/.test(t))a.gratis=true;if(/aften/.test(t))a.tidspunkt="aften";
-    const r=await call("find_begivenheder",a);
-    if(!r.antal)return intro+"Jeg kan ikke se noget i kalenderen i den periode. Spørg gerne om en anden dag.";
-    const l=r.arrangementer.filter(x=>x.status!=="aflyst").slice(0,3).map(x=>`${x.dag.charAt(0).toUpperCase()+x.dag.slice(1)} kl. ${x.tid}: ${x.titel} (${x.sted})`);
-    return intro+l.join(".\n")+".\nSkriv \"tilmeld\" og navnet, hvis du vil med.";
+  const v=findVenue(t);
+  if(/sker|arrangement|hvad er der|program|kalender|weekend|i aften|for børn|gratis|aktivitet|noget at lave|keder/.test(t)||(v&&/på|i\s/.test(t)&&/\?/.test(t))){
+    const T0=todayD();let fra=isoOf(T0),til=isoOf(new Date(+T0+14*DAY)),dage="alle",hv="de næste par uger";
+    if(/weekend/.test(t)){let c=new Date(T0);while(c.getDay()!==6&&c.getDay()!==0)c=new Date(+c+DAY);fra=isoOf(c);til=isoOf(new Date(+c+(c.getDay()===6?1:0)*DAY));dage="weekend";hv="i weekenden";}
+    else if(/i dag|i aften/.test(t)){til=fra;hv="i dag";}else if(/i morgen/.test(t)){fra=til=isoOf(new Date(+T0+DAY));hv="i morgen";}
+    else{const d=parseDate(t);if(d){fra=til=d;hv=dagTxt(d);}}
+    const a={fra,til,dage};if(/børn|familie/.test(t))a.maalgruppe="born";if(/senior|ældre|pensionist/.test(t))a.maalgruppe="senior";if(/sport|idræt|motion/.test(t))a.maalgruppe="idraet";if(/gratis/.test(t))a.gratis=true;if(/aften/.test(t))a.tidspunkt="aften";if(v)a.sted=v.id.split(",")[0];
+    let r=await call("find_begivenheder",a);let l=(r.arrangementer||[]).filter(x=>x.status!=="aflyst");
+    if(!l.length){const r2=await call("find_begivenheder",Object.assign({},a,{fra:isoOf(T0),til:isoOf(new Date(+T0+30*DAY)),dage:"alle"}));const l2=(r2.arrangementer||[]).filter(x=>x.status!=="aflyst").slice(0,2);
+      if(!l2.length)return intro+`Jeg kan ikke se noget ${hv}${v?" på "+v.id:""}. Måske er det dig, der skal lave noget? Skriv "opret", så hjælper jeg.`;
+      return intro+`Der er desværre ikke noget ${hv}. Men snart er der:\n`+l2.map(x=>`• ${cap(x.dag)} kl. ${x.tid}: ${x.titel} (${x.sted})`).join("\n");}
+    l=l.slice(0,3);st.lastList=l;
+    return intro+`Det sker ${hv}:\n`+l.map(x=>`• ${cap(x.dag)} kl. ${x.tid}: ${x.titel} (${x.sted})${x.pris&&x.pris!=="ikke oplyst"?", "+lc(x.pris):""}`).join("\n")+`\nVil du med? Skriv fx "skriv mig på ${lc(l[0].titel)}".`;
   }
 
-  if(/^(hej|goddag|hejsa|godmorgen)\b/.test(t))return "Hej! Jeg er en computer, der hjælper med spørgsmål om byen. Du kan spørge, hvad der sker, eller skrive \"opret\" for at lave et arrangement.";
-  return intro+"Det forstod jeg ikke helt. Prøv fx \"Hvad sker der i weekenden?\", \"Skriv mig på julemanden kommer til byen\" eller \"opret\".";
+  if(/^(tak|mange tak|tusind tak|tak skal du have)/.test(t))return pick(["Selv tak! Skriv endelig, hvis der er mere.","Det var så lidt. God dag til dig!","Selv tak. Jeg er her, hvis du får brug for mig igen."]);
+  if(/^(hej|goddag|hejsa|godmorgen|godaften|hallo)\b/.test(t)||/hjælp|hvad kan du/.test(t))return (first?"Hej! Jeg er Nørre Aaby-hjælperen, en computer der hjælper med byens arrangementer.\n":"Hej igen!\n")+MENU;
+  st.misses++;
+  return intro+(st.misses>1?"Undskyld, det forstod jeg heller ikke. ":"Det forstod jeg desværre ikke helt. ")+MENU;
 }
 
 async function sample(messages,opts){
@@ -588,7 +663,7 @@ const ORGS=["Borgerforeningen","Lokalhistorisk Arkiv","Røde Kors","Seniorskolen
 const ADMINS={"11223344":{name:"Dorte",role:"Formand for Borgerforeningen"}};
 /* Godkendelse: formanden for foreningen + lederen på stedet skal begge sige ja (eksempeldata) */
 const FORMAND={"Borgerforeningen":{n:"Dorte",ph:"11223344"},"Røde Kors":{n:"Inge",ph:"44556677"},"Lokalhistorisk Arkiv":{n:"Poul",ph:"40404040"},"Seniorskolen":{n:"Grethe",ph:"41414141"},"Håndboldklubben":{n:"Pia",ph:"42424242"},"Fodboldklubben":{n:"Henning",ph:"43434343"},"Gymnastikforeningen":{n:"Susanne",ph:"45454545"},"Jiu-jitsu-klubben":{n:"Kim",ph:"46464646"},"MTB-klubben":{n:"Lars",ph:"47474747"},"Spejderne":{n:"Ole",ph:"48484848"},"Stationen":{n:"Mette",ph:"77889900"},"Hallen":{n:"Jens",ph:"66778899"},"Nørre Aaby Kirke":{n:"Anne",ph:"49494949"},"Lokaludvalget":{n:"Erik",ph:"50505050"}};
-const STEDER=[{id:"Hallen",leder:"Jens",rolle:"Halinspektør i Hallen",ph:"66778899"},{id:"Hallen, lille sal",leder:"Jens",rolle:"Halinspektør i Hallen",ph:"66778899"},{id:"Stationen",leder:"Mette",rolle:"Leder af Stationen",ph:"77889900"},{id:"Kirken",leder:"Anne",rolle:"Kirketjener",ph:"49494949"},{id:"Skolen",leder:"Birgit",rolle:"Skoleleder",ph:"51515151"},{id:"Biblioteket",leder:"Lone",rolle:"Bibliotekar",ph:"52525252"},{id:"Spejderhytten",leder:"Ole",rolle:"Hytteansvarlig for Spejderhytten",ph:"48484848"},{id:"Mountainbikesporet",leder:null},{id:"Udendørs i byen",leder:null}];
+const STEDER=[{id:"Stationen",leder:"Mette",rolle:"Driftsansvarlig for Stationen (FIN)",ph:"77889900"},{id:"Stationen, Pakhuset",leder:"Mette",rolle:"Driftsansvarlig for Stationen (FIN)",ph:"77889900"},{id:"Stationen, Jernbanecaféen",leder:"Mette",rolle:"Driftsansvarlig for Stationen (FIN)",ph:"77889900"},{id:"Hallen",leder:"Jens",rolle:"Centerleder i Vestfynshallerne",ph:"66778899"},{id:"Hallen, lille sal",leder:"Jens",rolle:"Centerleder i Vestfynshallerne",ph:"66778899"},{id:"Svømmecentret",leder:"Jens",rolle:"Centerleder i Vestfynshallerne",ph:"66778899"},{id:"Biblioteket",leder:"Lone",rolle:"Bibliotekar",ph:"52525252"},{id:"Kirken",leder:"Anne",rolle:"Kirketjener",ph:"49494949"},{id:"Skolen",leder:"Birgit",rolle:"Skoleleder",ph:"51515151"},{id:"Rolund Forsamlingshus",leder:"Karsten",rolle:"Formand for Rolund Forsamlingshus",ph:"53535353"},{id:"Biografen",leder:"Bent",rolle:"Formand for Nørre Åby Bio",ph:"54545454"},{id:"Torvet",leder:"Erik",rolle:"Formand for Lokaludvalget",ph:"50505050"},{id:"Spejderhytten",leder:"Ole",rolle:"Hytteansvarlig hos KFUM-spejderne",ph:"48484848"},{id:"Mountainbikesporet",leder:null},{id:"Udendørs i byen",leder:null}];
 const lc1=t=>t?t[0].toLowerCase()+t.slice(1):t;
 const findSted=p=>{const q=String(p||"").toLowerCase();return STEDER.filter(x=>q.startsWith(x.id.toLowerCase())).sort((a,b)=>b.id.length-a.id.length)[0]||null;};
 function makeAppr(org,place,byPhone){const f=FORMAND[org]||{n:"Formanden",ph:""},st=findSted(place);
@@ -619,7 +694,7 @@ let newsFilter="alle";
 let myId=null,me=null,session=null,admin=null,smsUnsub=null;
 try{session=localStorage.getItem("naa-session");}catch(e){}
 let ver="borger",page="kalender",adminIn=false;
-let bTab="inv";
+let bTab="spg";
 const BPAGES=[{id:"kalender",l:"Kalender",i:"cal"},{id:"mine",l:"Min side",i:"user"},{id:"indst",l:"Indstillinger",i:"grid"},{id:"besked",l:"Beskeder",i:"sms"},{id:"nyheder",l:"Nyheder",i:"news",bottom:true}];
 const APAGES=[{id:"oversigt",l:"Oversigt",i:"grid"},{id:"kalender",l:"Kalender",i:"cal"},{id:"sms",l:"SMS-agent",i:"sms"},{id:"borgere",l:"Borgere",i:"people"},{id:"nyheder",l:"Nyheder",i:"news",bottom:true}];
 const calState={borger:{y:TODAY.getFullYear(),m:TODAY.getMonth(),sel:todayIso},admin:{y:TODAY.getFullYear(),m:TODAY.getMonth(),sel:todayIso}};
@@ -639,7 +714,7 @@ const lise={thread:[],chat:[],mine:new Set()};
     events=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;loadErr="";if(!s.metadata.fromCache)clearTimeout(timer);
     checkPush();softRender();
   },()=>{clearTimeout(timer);loadErr="Data kunne ikke hentes.";render();});
-  db.collection("subs").onSnapshot(s=>{subs=s.docs.map(d=>Object.assign({id:d.id},d.data()));me=subs.find(x=>x.id===session)||null;softRender();},()=>{});
+  db.collection("subs").onSnapshot(s=>{subs=s.docs.map(d=>Object.assign({id:d.id},d.data()));me=subs.find(x=>x.id===session)||null;window.__me=me;softRender();},()=>{});
   subscribeSms();
   db.collection("news").onSnapshot(s=>{news=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||0)-(a.at||0));checkNewsPush();softRender();},()=>{});
 })();
@@ -649,7 +724,7 @@ function subscribeSms(){
   if(!db||!session)return;
   smsUnsub=db.collection("sms").where("to","==",session).onSnapshot(s=>{mySms=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.at||0)-(b.at||0));softRender();},()=>{});
 }
-function setSession(id){session=id;try{id?localStorage.setItem("naa-session",id):localStorage.removeItem("naa-session");}catch(e){}me=subs.find(x=>x.id===id)||null;subscribeSms();render();}
+function setSession(id){session=id;try{id?localStorage.setItem("naa-session",id):localStorage.removeItem("naa-session");}catch(e){}me=subs.find(x=>x.id===id)||null;window.__me=me;subscribeSms();render();}
 const safeId=()=>String(myId||"anon").replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,120);
 const evById=id=>events.find(e=>e.id===id);
 const pCount=e=>(e.participants||[]).reduce((s,x)=>s+(x.antal||1),0);
@@ -720,12 +795,9 @@ function dressPhones(root){$$(".phone",root).forEach(p=>{if(p.querySelector(".sb
 new MutationObserver(()=>{dressPhones(document);fitChat();}).observe(document.documentElement,{childList:true,subtree:true});
 const smallScreen=matchMedia("(max-width:600px)");
 function fitChat(){
-  const ph=$("#main .phone");const on=smallScreen.matches&&!!ph&&((ver==="borger"&&page==="besked")||(ver==="admin"&&page==="sms"));
+  if(smallScreen.matches&&!(ver==="borger"&&page==="besked")){ver="borger";page="besked";bTab="spg";return render();}
+  const ph=$("#main .phone");const on=smallScreen.matches&&!!ph;
   document.body.classList.toggle("fullchat",on);
-  if(!on||!ph)return;const hd=ph.querySelector(".p-head");if(!hd||hd.querySelector(".fc"))return;
-  hd.insertAdjacentHTML("afterbegin",`<button class="fc l" type="button" id="fcBack">‹ Menu</button>${ver==="borger"?`<button class="fc r" type="button" id="fcSwap">${bTab==="spg"?"Invitationer":"Hjælperen"}</button>`:""}`);
-  $("#fcBack").onclick=()=>go(ver==="borger"?"kalender":"oversigt",true);
-  const sw=$("#fcSwap");if(sw)sw.onclick=()=>{bTab=bTab==="spg"?"inv":"spg";render();};
 }
 smallScreen.addEventListener("change",()=>render());
 function render(){renderSide();
@@ -949,7 +1021,7 @@ function bIndst(m){
     try{await db.doc("subs/"+me.id).delete();}catch(e){}setSession(null);toast("Din profil er slettet");};
 }
 function bBeskeder(m){
-  (bTab==="spg"?bSpoerg:bBesked)(m);
+  bTab="spg";bSpoerg(m);return;
   const seg=document.createElement("div");seg.className="bseg";seg.setAttribute("role","group");seg.setAttribute("aria-label","Vælg beskeder");
   seg.innerHTML=[["inv","Invitationer"],["spg","Hjælperen"]].map(([k,l])=>`<button type="button" data-bt="${k}" aria-pressed="${bTab===k}">${l}</button>`).join("");
   const top=m.querySelector(".top");top?top.after(seg):m.prepend(seg);
@@ -1149,16 +1221,21 @@ async function saveIcs(e){const name=(e.title.replace(/[^\wæøåÆØÅ -]/g,"")
 
 /* ---------- BORGER: Spørg Nørre Aaby (SMS-assistent) ---------- */
 const PLACES=[
- {n:"Dagligvarebutikken",type:"Dagligvarer",addr:"Torvet 1",lat:55.4581,lng:9.8780,hours:{man:"7-21",tir:"7-21",ons:"7-21",tor:"7-21",fre:"7-21",lør:"7-21",søn:"8-20"}},
- {n:"Bageren",type:"Bager",addr:"Torvet 3",lat:55.4583,lng:9.8786,hours:{man:"6-17",tir:"6-17",ons:"6-17",tor:"6-17",fre:"6-17",lør:"6-14",søn:"6-13"}},
- {n:"Frisøren på hjørnet",type:"Frisør",addr:"Stationsvej 4",lat:55.4592,lng:9.8771,hours:{man:"lukket",tir:"9-17",ons:"9-17",tor:"9-19",fre:"9-17",lør:"9-13",søn:"lukket"}},
- {n:"Pizzeriaet",type:"Spisested",addr:"Østergade 10",lat:55.4575,lng:9.8802,hours:{man:"16-21",tir:"16-21",ons:"16-21",tor:"16-21",fre:"16-22",lør:"16-22",søn:"16-21"}},
- {n:"Apoteksudsalget",type:"Apotek",addr:"Torvet 1 (i Dagligvarebutikken)",lat:55.4581,lng:9.8780,hours:{man:"9-17.30",tir:"9-17.30",ons:"9-17.30",tor:"9-17.30",fre:"9-17.30",lør:"9-12",søn:"lukket"}},
- {n:"Biblioteket",type:"Bibliotek",addr:"Skolevej 2",lat:55.4560,lng:9.8760,hours:{man:"7-22 (selvbetjent)",tir:"7-22 (selvbetjent)",ons:"7-22 (selvbetjent)",tor:"7-22 (selvbetjent)",fre:"7-22 (selvbetjent)",lør:"7-22 (selvbetjent)",søn:"7-22 (selvbetjent)"}},
- {n:"Hallen",type:"Idrætshal",addr:"Idrætsvej 1",lat:55.4548,lng:9.8735,hours:{man:"8-22",tir:"8-22",ons:"8-22",tor:"8-22",fre:"8-22",lør:"8-18",søn:"8-18"}},
- {n:"Stationen (kulturhus)",type:"Kulturhus",addr:"Stationsvej 1",lat:55.4596,lng:9.8766,hours:{man:"lukket",tir:"lukket",ons:"14-17",tor:"14-17",fre:"lukket",lør:"10-13",søn:"lukket"}},
- {n:"Togstationen",type:"Tog",addr:"Stationsvej",lat:55.4597,lng:9.8763,hours:{}},
- {n:"Nørre Aaby Kirke",type:"Kirke",addr:"Kirkevej 1",lat:55.4570,lng:9.8850,hours:{søn:"gudstjeneste kl. 10"}}
+ {n:"Stationen – Fællesskabshuset",type:"Kulturhus mødested café",addr:"Jernbanevej 4",lat:55.4602,lng:9.8770,hours:{man:"9-21",tir:"9-21",ons:"9-21",tor:"9-21",fre:"9-21",lør:"10-14",søn:"lukket"}},
+ {n:"Jernbanecaféen",type:"Café",addr:"Stationen, Jernbanevej 4",lat:55.4602,lng:9.8771,hours:{man:"10-16",tir:"10-16",ons:"10-16",tor:"10-16",fre:"10-16",lør:"10-14",søn:"lukket"}},
+ {n:"Vestfynshallerne",type:"Idrætshal hal idrætscenter",addr:"Idrætsvej 9",lat:55.4540,lng:9.8730,hours:{man:"8-22",tir:"8-22",ons:"8-22",tor:"8-22",fre:"8-22",lør:"8-18",søn:"8-18"}},
+ {n:"Vestfyns Svømmecenter",type:"Svømmehal",addr:"ved Vestfynshallerne, Idrætsvej",lat:55.4538,lng:9.8726,hours:{man:"6-21",tir:"6-21",ons:"6-21",tor:"6-21",fre:"6-21",lør:"8-16",søn:"8-16"}},
+ {n:"Nørre Aaby Bibliotek",type:"Bibliotek",addr:"Østergade 19",lat:55.4572,lng:9.8810,hours:{man:"7-22 (selvbetjent)",tir:"7-22 (selvbetjent)",ons:"7-22 (selvbetjent)",tor:"7-22 (selvbetjent)",fre:"7-22 (selvbetjent)",lør:"7-22 (selvbetjent)",søn:"7-22 (selvbetjent)"}},
+ {n:"Nørre Aaby Kirke",type:"Kirke",addr:"Præstegaardsvej 11",lat:55.4585,lng:9.8880,hours:{søn:"gudstjeneste kl. 10"}},
+ {n:"Nørre Aaby Skole",type:"Skole",addr:"Nørre Aaby",lat:55.4555,lng:9.8790,hours:{man:"8-15",tir:"8-15",ons:"8-15",tor:"8-15",fre:"8-15",lør:"lukket",søn:"lukket"}},
+ {n:"Rolund Forsamlingshus",type:"Forsamlingshus",addr:"Gl. Assensvej, Rolund",lat:55.4621,lng:9.8240,hours:{}},
+ {n:"Nørre Åby Bio",type:"Biograf",addr:"Nørre Aaby",lat:55.4575,lng:9.8800,hours:{fre:"film kl. 19.30",søn:"film kl. 15"}},
+ {n:"Torvet",type:"Torv plads",addr:"foran det gamle rådhus",lat:55.4581,lng:9.8785,hours:{}},
+ {n:"Togstationen",type:"Tog",addr:"Jernbanevej 4 B",lat:55.4602,lng:9.8768,hours:{}},
+ {n:"Dagligvarebutikken",type:"Dagligvarer",addr:"Torvet",lat:55.4581,lng:9.8780,hours:{man:"7-21",tir:"7-21",ons:"7-21",tor:"7-21",fre:"7-21",lør:"7-21",søn:"8-20"}},
+ {n:"Bageren",type:"Bager",addr:"Østergade",lat:55.4583,lng:9.8786,hours:{man:"6-17",tir:"6-17",ons:"6-17",tor:"6-17",fre:"6-17",lør:"6-14",søn:"6-13"}},
+ {n:"Frisøren",type:"Frisør",addr:"Østergade",lat:55.4579,lng:9.8795,hours:{man:"lukket",tir:"9-17",ons:"9-17",tor:"9-19",fre:"9-17",lør:"9-13",søn:"lukket"}},
+ {n:"Pizzeriaet",type:"Spisested",addr:"Østergade",lat:55.4575,lng:9.8802,hours:{man:"16-21",tir:"16-21",ons:"16-21",tor:"16-21",fre:"16-21",lør:"16-22",søn:"16-21"}}
 ];
 const findPlace=q=>{q=String(q||"").toLowerCase();return PLACES.find(p=>p.n.toLowerCase().includes(q)||q.includes(p.n.toLowerCase().split(" ")[0]))||PLACES.find(p=>p.type.toLowerCase().includes(q));};
 const kmBetween=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
@@ -1268,12 +1345,12 @@ async function spgSend(text){
 function bSpoerg(m){
   m.innerHTML=`<div class="top"><div><div class="crumbs">Spørg om byen, eller opret et arrangement</div><h1>Beskeder</h1></div></div>
    <div class="two"><div class="phone" role="region" aria-label="Samtale med Nørre Aaby-hjælperen"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">NA</span><strong>Nørre Aaby-hjælperen</strong><small>Tekstbesked · SMS</small></div>
-     <ol class="thread" id="sth" aria-label="Samtale" aria-live="polite">${spg.thread.length?threadHtml(spg.thread):`<li class="stamp">Skriv et spørgsmål om byen, eller skriv "opret", hvis du vil lave et arrangement.</li>`}</ol>
+     <ol class="thread" id="sth" aria-label="Samtale" aria-live="polite">${spg.thread.length?threadHtml(spg.thread):`<li class="stamp">Skriv "hej", så viser jeg, hvad jeg kan hjælpe med. Du kan også bare skrive dit spørgsmål.</li>`}</ol>
      <form class="p-input" id="sf"><label class="sr-only" for="sin">Skriv til hjælperen</label><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><textarea id="sin" rows="1" placeholder="Tekstbesked"></textarea><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div></div>
    <div class="card" style="display:grid;gap:12px;align-content:start"><h2 style="font-size:1.3rem">Prøv at spørge om</h2>
-     <div class="chips">${["Jeg vil gerne oprette et arrangement","Skriv mig og min kone på julebanko","Sker der noget i weekenden?","Hvornår lukker bageren i dag?","Skal jeg have paraply med i morgen?","Hvordan går jeg fra stationen til hallen?","Er der en frisør i byen?"].map(t=>`<button class="chip" type="button" data-q="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+     <div class="chips">${["Jeg vil gerne oprette et arrangement","Skriv mig og min kone på tilflyttercaféen","Sker der noget i weekenden?","Hvor kan vi holde et møde for 20 personer?","Hvornår lukker bageren i dag?","Skal jeg have paraply med i morgen?","Hvordan går jeg fra stationen til hallen?","Er der en frisør i byen?"].map(t=>`<button class="chip" type="button" data-q="${esc(t)}">${esc(t)}</button>`).join("")}</div>
      <div class="note" style="display:grid;gap:4px;white-space:pre-line"><strong>Huskeliste til nyt arrangement</strong><span>Hvad · Hvornår (dato og tid fra–til) · Hvor · Pris · Tilmelding ja/nej · evt. Mad og drikke</span><button class="pill sm" type="button" id="sTpl" style="justify-self:start;margin-top:6px">Indsæt huskelisten i beskeden</button></div>
-     <p class="muted">Medlemmer af en forening kan oprette arrangementer med en SMS. Formanden og lederen på stedet får en SMS og skal begge svare JA. Hjælperen svarer ud fra kalenderen, en liste over steder i byen, vejret og kortet. Åbningstider, butikker og vejr er eksempeldata i prototypen.</p>
+     <p class="muted">Medlemmer af en forening kan oprette arrangementer med en SMS. Formanden og lederen på stedet får en SMS og skal begge svare JA. Hjælperen kender byens mødesteder: Stationen, Vestfynshallerne, Biblioteket, Kirken, Rolund Forsamlingshus, Nørre Åby Bio og flere. Åbningstider, butikker og vejr er eksempeldata i demoen.</p>
      ${spg.thread.length?`<button class="pill sm" type="button" id="sReset" style="justify-self:start">${ic("x")}Ny samtale</button>`:""}</div></div>`;
   const th=$("#sth");th.scrollTop=th.scrollHeight;
   $$("[data-q]",m).forEach(b=>b.onclick=()=>spgSend(b.dataset.q));
@@ -1449,7 +1526,7 @@ if(h[0]==="admin"||h[0]==="borger"){ver=h[0];$$("[data-ver]").forEach(x=>x.setAt
 render();
 })();
 </script>
-<style>#demoBar .ds{display:none}@media(max-width:600px){#demoBar{bottom:84px!important;font-size:11px!important;padding:5px 10px!important;white-space:nowrap}#demoBar .dl{display:none}#demoBar .ds{display:inline}}</style><div id="demoBar" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1D1D1B;color:#fff;font:600 13px/1.35 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:94vw">
-<span class="dl">Demo: SMS-agenten er simuleret og forstår faste formuleringer. Data gemmes kun i din browser.</span><span class="ds">Demo · simuleret SMS-agent</span>
+<style>#demoBar .ds{display:none}@media(max-width:600px){#demoBar{top:auto!important;left:50%!important;transform:translateX(-50%);bottom:84px!important;font-size:11px!important;padding:5px 10px!important;white-space:nowrap}#demoBar .dl{display:none}#demoBar .ds{display:inline}}</style><div id="demoBar" style="position:fixed;left:150px;top:10px;z-index:9999;background:#1D1D1B;color:#fff;font:600 13px/1.35 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:94vw">
+<span class="dl">Demo: SMS-agenten er simuleret. Data gemmes kun i din browser.</span><span class="ds">Demo · simuleret SMS-agent</span>
 <button onclick="__demoReset()" style="background:#8E1B2C;color:#fff;border:0;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer">Nulstil</button></div></body>
 </html>
