@@ -296,6 +296,7 @@ body.fullchat .p-head .fc.l{left:6px}body.fullchat .p-head .fc.r{right:8px;font-
 .admin-banner .av{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center}
 .foot{color:var(--muted);font-size:.9rem}
 </style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b10a2b"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NA-hjælper"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1664,5 +1665,6 @@ render();
 </script>
 <style>#demoBar .ds{display:none}@media(max-width:600px){#demoBar{top:auto!important;left:50%!important;transform:translateX(-50%);bottom:84px!important;font-size:11px!important;padding:5px 10px!important;white-space:nowrap}#demoBar .dl{display:none}#demoBar .ds{display:inline}}</style><div id="demoBar" style="position:fixed;left:150px;top:10px;z-index:9999;background:#1D1D1B;color:#fff;font:600 13px/1.35 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:94vw">
 <span class="dl">Demo: SMS-agenten er simuleret. Data gemmes kun i din browser.</span><span class="ds">Demo · simuleret SMS-agent</span>
-<button onclick="__demoReset()" style="background:#8E1B2C;color:#fff;border:0;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer">Nulstil</button></div></body>
+<button onclick="__demoReset()" style="background:#8E1B2C;color:#fff;border:0;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer">Nulstil</button></div><script>try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}</script>
+</body>
 </html>
