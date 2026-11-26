@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nørre Aaby Fællesskab – demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: to versioner af samme webapp. Borger: stor månedskalender + tilmelding til SMS/push.
+   Administrator (Dorte): godkendelse, kalender, SMS-agent, borgere. Nørre Aabys farver, glas-kort,
+   ikon-menu med tekst. Al tekst ≥ 18 px og AAA-kontrast. */
+:root{
+  --fs:20px;
+  --font:"Atkinson Hyperlegible","Verdana","Segoe UI",system-ui,sans-serif;
+  --bg:linear-gradient(135deg,#F9F4DF 0%,#FBE9EC 48%,#DCEAF7 100%); --bg-solid:#F9F4DF;
+  --glass:rgba(255,255,255,.8); --glass-2:rgba(255,255,255,.96);
+  --ink:#1A1A1A; --muted:#4A4A4A; --line:#D9D0BE; --line-strong:#6E675A;
+  --brand:#89141F; --on-brand:#FFFFFF; --accent:#E3003A;
+  --cta:#111111; --on-cta:#FFFFFF; --focus:#E3003A;
+  --shadow:0 1px 2px rgba(80,30,30,.06),0 10px 30px rgba(80,30,30,.08);
+  --ok-bg:#DCEAF7; --ok:#0B2A47; --chg-bg:#FFF1BF; --chg:#3D2E00; --can-bg:#FBE0E4; --can:#6B0F18; --pen-bg:#ECE7DA; --pen:#2B2B2B;
+  --c-born-bg:#DCEAF7; --c-born:#0B2A47; --c-senior-bg:#FFF1BF; --c-senior:#3D2E00; --c-idraet-bg:#E2EFDC; --c-idraet:#1F3D1A;
+  --c-kultur-bg:#FBE0E4; --c-kultur:#6B0F18; --c-ny-bg:#EDE7F6; --c-ny:#2E1A47;
+  --sms-in:#E9E5DA; --on-sms-in:#1A1A1A; --sms-out:#89141F; --on-sms-out:#FFFFFF; --phone:#111; --screen:#FFF;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:linear-gradient(135deg,#141216 0%,#1E1A22 50%,#13202B 100%); --bg-solid:#141216;
+  --glass:rgba(38,35,42,.86); --glass-2:rgba(44,41,48,.97);
+  --ink:#F9F4DF; --muted:#C9C2A8; --line:#4A4550; --line-strong:#8C8676;
+  --brand:#97BFE2; --on-brand:#121212; --accent:#FF8A9E; --cta:#F9F4DF; --on-cta:#121212; --focus:#FFB3BB;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  --ok-bg:#1F3A55; --ok:#DCEAF7; --chg-bg:#4A3B00; --chg:#FFF1BF; --can-bg:#5A1520; --can:#FBE0E4; --pen-bg:#3A3631; --pen:#ECE7DA;
+  --c-born-bg:#1F3A55; --c-born:#DCEAF7; --c-senior-bg:#4A3B00; --c-senior:#FFF1BF; --c-idraet-bg:#23402A; --c-idraet:#E2EFDC;
+  --c-kultur-bg:#5A1520; --c-kultur:#FBE0E4; --c-ny-bg:#33264D; --c-ny:#EDE7F6;
+  --sms-in:#3A3631; --on-sms-in:#F9F4DF; --sms-out:#97BFE2; --on-sms-out:#121212; --phone:#000; --screen:#1E1C20;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:linear-gradient(135deg,#141216 0%,#1E1A22 50%,#13202B 100%); --bg-solid:#141216;
+  --glass:rgba(38,35,42,.86); --glass-2:rgba(44,41,48,.97);
+  --ink:#F9F4DF; --muted:#C9C2A8; --line:#4A4550; --line-strong:#8C8676;
+  --brand:#97BFE2; --on-brand:#121212; --accent:#FF8A9E; --cta:#F9F4DF; --on-cta:#121212; --focus:#FFB3BB;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  --ok-bg:#1F3A55; --ok:#DCEAF7; --chg-bg:#4A3B00; --chg:#FFF1BF; --can-bg:#5A1520; --can:#FBE0E4; --pen-bg:#3A3631; --pen:#ECE7DA;
+  --c-born-bg:#1F3A55; --c-born:#DCEAF7; --c-senior-bg:#4A3B00; --c-senior:#FFF1BF; --c-idraet-bg:#23402A; --c-idraet:#E2EFDC;
+  --c-kultur-bg:#5A1520; --c-kultur:#FBE0E4; --c-ny-bg:#33264D; --c-ny:#EDE7F6;
+  --sms-in:#3A3631; --on-sms-in:#F9F4DF; --sms-out:#97BFE2; --on-sms-out:#121212; --phone:#000; --screen:#1E1C20;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;min-height:100vh;background:var(--bg-solid);background-image:var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--font);font-size:1rem;line-height:1.5}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:2px}
+svg.i{width:1.2em;height:1.2em;flex:none;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:4px solid var(--focus);outline-offset:3px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Prototype-skift */
+.proto{max-width:1600px;margin:0 auto;padding:10px 18px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;font-size:.9rem;color:var(--muted)}
+.proto .seg{display:inline-flex;gap:4px;background:var(--glass);padding:4px;border-radius:999px;box-shadow:var(--shadow)}
+.proto .seg button{min-height:48px;padding:0 1rem;border-radius:999px;border:0;background:transparent;font-weight:700;cursor:pointer;color:var(--ink)}
+.proto .seg button[aria-pressed="true"]{background:var(--cta);color:var(--on-cta)}
+.bseg{display:flex;gap:4px;background:var(--glass);padding:4px;border-radius:999px;box-shadow:var(--shadow);margin:0 0 16px;width:max-content;max-width:100%}
+.bseg button{min-height:52px;padding:0 1.3rem;border-radius:999px;border:0;background:transparent;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;color:var(--ink)}
+.bseg button[aria-pressed="true"]{background:var(--cta);color:var(--on-cta)}
+
+.app{display:grid;grid-template-columns:108px minmax(0,1fr);gap:18px;max-width:1600px;margin:0 auto;padding:12px 18px 40px}
+@media (max-width:760px){.app{grid-template-columns:1fr;padding:10px 12px 120px}}
+.side{position:sticky;top:12px;align-self:start;min-height:calc(100vh - 80px);background:var(--glass);backdrop-filter:blur(14px);border-radius:28px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px}
+.logo{width:60px;height:60px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;margin-bottom:6px;box-shadow:0 0 0 3px var(--glass-2),0 0 0 6px var(--accent)}
+.nav{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;cursor:pointer;width:100%;padding:4px 2px;border-radius:14px;font-weight:700;font-size:.9rem;line-height:1.15;text-align:center;position:relative}
+.nav .ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);box-shadow:var(--shadow)}
+.nav[aria-current="page"] .ring{background:var(--brand);color:var(--on-brand)}
+.nav .cnt{position:absolute;top:0;right:14px;min-width:26px;height:26px;border-radius:999px;background:var(--accent);color:#fff;font-size:.9rem;display:grid;place-items:center;padding:0 6px}
+.side .sp{flex:1}
+@media (max-width:760px){
+  .side{position:fixed;left:8px;right:8px;bottom:8px;top:auto;height:auto;min-height:0;flex-direction:row;justify-content:space-around;padding:6px;z-index:40;border-radius:22px}
+  .side .logo,.side .sp,.side .setting{display:none}
+  .nav{flex:1;width:auto}.nav .ring{width:46px;height:46px}
+}
+.main{min-width:0;display:grid;gap:16px;align-content:start;container-type:inline-size}
+.crumbs{color:var(--muted);font-size:.9rem}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:1.9rem}
+.row-g{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:.45rem;min-height:56px;padding:.4rem 1.05rem;border-radius:999px;border:2px solid var(--line-strong);background:var(--glass-2);font-weight:700;cursor:pointer;line-height:1.2;text-align:left}
+.pill.cta{background:var(--cta);color:var(--on-cta);border-color:var(--cta)}
+.pill.brand{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.pill.sm{min-height:48px;padding:.25rem .85rem}
+.pill.danger{background:#B3001F;color:#FFFFFF;border-color:#B3001F}
+.pill.danger:hover{background:#8F0019;border-color:#8F0019}
+.pill.go{background:#17612A;color:#FFFFFF;border-color:#17612A}.pill.go:hover{background:#0F4A1F;border-color:#0F4A1F}
+.pill.no{background:#B3001F;color:#FFFFFF;border-color:#B3001F}.pill.no:hover{background:#8F0019;border-color:#8F0019}
+.pill.dark{background:#2B4570;color:#FFFFFF;border-color:#2B4570}.pill.dark:hover{background:#1E3354;border-color:#1E3354}
+.pill[aria-pressed="true"]{background:var(--cta);color:var(--on-cta);border-color:var(--cta)}
+.pill[disabled]{opacity:.5;cursor:not-allowed}
+.card{background:var(--glass);backdrop-filter:blur(14px);border-radius:24px;box-shadow:var(--shadow);padding:18px}
+.muted{color:var(--muted)}
+.note{display:flex;gap:.6rem;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--glass-2);border:2px dashed var(--line-strong)}
+.state{padding:18px;border-radius:20px;background:var(--glass)}
+.tag{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .7rem;border-radius:999px;font-weight:700;font-size:.9rem;line-height:1.35;white-space:nowrap}
+.st-ok{background:#DCF0DF;color:#0F4A1F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .st-ok{background:#1F4A2B;color:#DCF0DF}}
+:root[data-theme="dark"] .st-ok{background:#1F4A2B;color:#DCF0DF} .st-chg{background:var(--chg-bg);color:var(--chg)} .st-can{background:var(--can-bg);color:var(--can)} .st-pen{background:var(--pen-bg);color:var(--pen);box-shadow:inset 0 0 0 2px currentColor}
+.c-born{background:var(--c-born-bg);color:var(--c-born)} .c-senior{background:var(--c-senior-bg);color:var(--c-senior)} .c-idraet{background:var(--c-idraet-bg);color:var(--c-idraet)} .c-kultur{background:var(--c-kultur-bg);color:var(--c-kultur)} .c-ny{background:var(--c-ny-bg);color:var(--c-ny)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:.4rem;min-height:48px;padding:.2rem .95rem;border-radius:999px;border:2px solid var(--line-strong);background:var(--glass-2);font-weight:700;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--cta);color:var(--on-cta);border-color:var(--cta)}
+.chip .tick{display:none}.chip[aria-pressed="true"] .tick{display:inline}
+
+/* Månedskalender */
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@container (max-width:1000px){.cal-wrap{grid-template-columns:1fr}}
+.cal{background:var(--glass);backdrop-filter:blur(14px);border-radius:24px;box-shadow:var(--shadow);padding:16px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cal-head h2{font-size:1.5rem}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{font-weight:700;color:var(--muted);font-size:.9rem;text-align:center;padding:4px 0}
+.dcell{min-height:118px;border-radius:16px;border:2px solid var(--line);background:var(--glass-2);padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;text-align:left;align-items:stretch}
+.dcell .dn{font-weight:700;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:center}
+.dcell.out{opacity:.5}
+.dcell.past .dn{color:var(--muted)}
+.dcell.today{border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand)}
+.dcell.today .dn span:first-child{background:var(--brand);color:var(--on-brand);border-radius:999px;padding:0 .45rem}
+.dcell[aria-pressed="true"]{background:var(--cta);color:var(--on-cta);border-color:var(--cta)}
+.dcell[aria-pressed="true"] .dn{color:var(--on-cta)}
+.ev{font-size:.9rem;font-weight:700;line-height:1.25;padding:2px 6px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.can{text-decoration:line-through}
+.ev.pen{box-shadow:inset 0 0 0 2px currentColor}
+.more{font-size:.9rem;font-weight:700;color:inherit;padding:0 4px}
+.dots{display:none;gap:4px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--brand);display:block}
+.dcell[aria-pressed="true"] .dots i{background:var(--on-cta)}
+@container (max-width:720px){.dcell{min-height:64px}.dcell .ev,.dcell .more{display:none}.dots{display:flex;flex-wrap:wrap}}
+.daypanel{display:grid;gap:12px;align-content:start}
+.daypanel h2{font-size:1.35rem}
+.evcard{background:var(--glass-2);border-radius:20px;border:2px solid var(--line);padding:14px;display:grid;gap:6px}
+.evcard h3{font-size:1.15rem}
+.evcard .ln{display:flex;gap:.45rem;align-items:flex-start}
+.evcard.can h3{text-decoration:line-through}
+
+/* Tabeller (admin) */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@container (max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--glass);border-radius:20px;box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:2px}
+.kpi .v{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .l{font-weight:700}.kpi .d{color:var(--muted);font-size:.9rem}
+.kpi.alert{box-shadow:inset 0 0 0 3px var(--accent),var(--shadow)}
+.section{background:var(--glass);backdrop-filter:blur(14px);border-radius:24px;box-shadow:var(--shadow);padding:12px 16px}
+.section.hot{box-shadow:inset 0 0 0 3px var(--brand),var(--shadow)}
+.sec-label{display:inline-flex;align-items:center;gap:.55rem;background:var(--glass-2);border-radius:999px;padding:.3rem .95rem;font-weight:700;font-size:1.05rem;box-shadow:var(--shadow);margin:6px 0}
+.badge{min-width:30px;height:30px;padding:0 8px;border-radius:999px;background:var(--brand);color:var(--on-brand);display:inline-grid;place-items:center;font-size:.9rem;font-weight:700}
+.set{display:grid;gap:16px;max-width:760px}.set .card{display:grid;gap:12px}.set h2{font-size:1.3rem}
+.fbar{display:flex;flex-wrap:wrap;gap:14px;padding:6px 8px 14px}.fl{display:grid;gap:6px;font-weight:700;flex:1 1 260px;max-width:380px}
+.thead,.trow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1.1fr) 160px 410px;gap:12px;align-items:center}
+@container (min-width:1121px){.thead>:nth-child(4),.trow>:nth-child(4){padding-left:60px}.subs .thead>:nth-child(4),.subs .trow>:nth-child(4){padding-left:0}}
+.thead{color:var(--muted);font-size:.9rem;font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line)}
+.trow{padding:10px 8px;border-bottom:2px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow>div{min-width:0}
+.trow .t{font-weight:700;line-height:1.3}.trow .s{color:var(--muted);font-size:.9rem}
+.trow.can .t{text-decoration:line-through}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.warn{display:inline-flex;gap:.3rem;align-items:center;margin-top:4px;font-size:.9rem;font-weight:700;background:var(--chg-bg);color:var(--chg);padding:.1rem .6rem;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.reject{grid-column:1/-1;display:grid;gap:14px;padding:18px;border-radius:18px;background:var(--glass-2);border:2px solid var(--can);margin-top:6px}.reject[hidden]{display:none}
+.reject h4{margin:0;font-size:1.15rem;color:var(--can)}
+.reject label{display:grid;gap:6px;font-weight:700}.reject .hint{font-weight:400;color:var(--muted);font-size:.95rem}
+.reject .why{display:flex;flex-wrap:wrap;gap:8px}.reject .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.reject textarea.input{min-height:96px;resize:vertical;line-height:1.4}
+.subs .thead,.subs .trow{grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) minmax(0,1fr) 84px 84px minmax(0,1.3fr)}
+@container (max-width:1120px){.thead{display:none}.trow,.subs .trow{grid-template-columns:1fr 1fr;background:var(--glass-2);border-radius:16px;border:0;margin:8px 0;padding:14px}.trow>div:first-child{grid-column:1/-1}.acts{grid-column:1/-1;justify-content:flex-start}}
+
+/* Formularer */
+.form{display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.field label,.legend{font-weight:700}
+.input{min-height:56px;border-radius:14px;border:2px solid var(--line-strong);background:var(--glass-2);color:var(--ink);font:inherit;padding:.5rem .9rem;width:100%}
+.input::placeholder{color:var(--muted);opacity:1}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:var(--glass-2);cursor:pointer;font-weight:700;width:100%;text-align:left}
+.switch small{display:block;font-weight:400;color:var(--muted);font-size:.9rem}
+.switch .track{width:62px;height:36px;border-radius:999px;background:var(--line-strong);position:relative;flex:none}
+.switch .track::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+.switch[aria-checked="true"] .track{background:var(--brand)}
+.switch[aria-checked="true"] .track::after{left:30px}
+.err{display:none;gap:.5rem;align-items:center;padding:10px 12px;border-radius:12px;background:var(--chg-bg);color:var(--chg);font-weight:700}
+.err.show{display:flex}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@container (max-width:900px){.two{grid-template-columns:1fr}}
+
+/* Telefon (SMS) – i stil med Beskeder på iPhone */
+.phone{--ios-bg:#FFFFFF;--ios-in:#E9E9EB;--ios-on-in:#000000;--ios-out:#166428;--ios-on-out:#FFFFFF;--ios-meta:#595959;--ios-bar:rgba(249,249,249,.94);--ios-line:#D1D1D6;--ios-field:#FFFFFF;
+  /* iPhone 17 i faktisk størrelse: skærm 402 x 874 punkter (6,3"), krop 71,5 x 149,6 mm */
+  position:relative;box-sizing:border-box;width:432px;height:904px;flex:none;justify-self:center;padding:15px;border-radius:72px;background:#050506;
+  box-shadow:inset 0 0 0 2px #2c2c2e,inset 0 0 0 4px #0a0a0b,0 0 0 1.5px #4a4a4f,0 0 0 3px #1c1c1e,0 30px 70px rgba(0,0,0,.30),0 8px 20px rgba(0,0,0,.18);
+  font-family:-apple-system,"SF Pro Text","Helvetica Neue",var(--font);font-size:17px}
+@media (max-width:520px){.phone{zoom:.86}}
+@media (max-width:440px){.phone{zoom:.78}}
+/* På en rigtig iPhone: SMS-samtalen fylder hele skærmen ligesom appen Beskeder */
+@media (max-width:600px){.side{gap:0;padding:6px 2px}.side .nav{font-size:.62rem;padding:2px 0;min-width:0}.side .nav .ring{width:40px;height:40px}.side .nav .cnt{right:4px;min-width:22px;height:22px;font-size:.7rem}.proto{justify-content:center;padding-top:6px}.proto>span{display:none}.app{padding-bottom:100px}}
+body.fullchat .proto,body.fullchat .side,body.fullchat .pushes,body.fullchat .main>.top,body.fullchat .bseg,body.fullchat .two>:not(.phone){display:none!important}
+body.fullchat .app{display:block;padding:0;margin:0;max-width:none}
+body.fullchat .main{display:block}
+body.fullchat .two{display:block}
+body.fullchat .phone{zoom:1;width:100%;max-width:none;height:100vh;height:100dvh;padding:0;border-radius:0;box-shadow:none;background:var(--ios-bg)}
+body.fullchat .phone::before,body.fullchat .phone .hw,body.fullchat .sbar{display:none}
+body.fullchat .screen{border-radius:0}
+body.fullchat .screen::after{display:none}
+body.fullchat .p-head{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+body.fullchat .p-input{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+body.fullchat .toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.p-head .fc{display:none}
+body.fullchat .p-head .fc{display:inline-flex;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));min-height:44px;align-items:center;gap:2px;border:0;background:none;color:#0A63D6;font:inherit;font-size:1rem;cursor:pointer;padding:0 6px}
+body.fullchat .p-head .fc.l{left:6px}body.fullchat .p-head .fc.r{right:8px;font-size:.9rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .phone{--ios-bg:#000000;--ios-in:#262628;--ios-on-in:#FFFFFF;--ios-meta:#AEAEB2;--ios-bar:rgba(22,22,24,.94);--ios-line:#38383A;--ios-field:#1C1C1E}}
+:root[data-theme="dark"] .phone{--ios-bg:#000000;--ios-in:#262628;--ios-on-in:#FFFFFF;--ios-meta:#AEAEB2;--ios-bar:rgba(22,22,24,.94);--ios-line:#38383A;--ios-field:#1C1C1E}
+/* Dynamic Island */
+.phone::before{content:"";position:absolute;top:26px;left:50%;transform:translateX(-50%);width:125px;height:37px;border-radius:19px;background:#000;z-index:4;box-shadow:inset 22px 0 0 -16px #000,inset -30px 0 0 -26px #0d0f1a}
+/* Knapper på siden */
+.phone .hw{position:absolute;width:4px;background:linear-gradient(90deg,#55555a,#2c2c2e);z-index:-1;margin:0;padding:0;border:0}
+.phone .hw.hl{left:-4px;border-radius:2px 0 0 2px}.phone .hw.hr{right:-4px;border-radius:0 2px 2px 0;background:linear-gradient(270deg,#55555a,#2c2c2e)}
+.phone .hw.hw-act{top:150px;height:34px}.phone .hw.hw-vup{top:222px;height:64px}.phone .hw.hw-vdn{top:300px;height:64px}
+.phone .hw.hw-side{top:240px;height:104px}.phone .hw.hw-cam{top:560px;height:66px;width:3px;right:-3px;background:linear-gradient(270deg,#5a5a60,#2c2c2e)}
+.screen{position:relative;height:100%;background:var(--ios-bg);color:var(--ios-on-in);border-radius:57px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+/* Hjem-indikator */
+.screen::after{content:"";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:139px;height:5px;border-radius:3px;background:var(--ios-on-in);opacity:.9;z-index:3}
+/* Statuslinje */
+.sbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 46px;z-index:3;pointer-events:none;color:var(--ios-on-in);font-weight:600;font-size:17px;letter-spacing:-.2px}
+.sbar .ico{display:flex;gap:6px;align-items:center}.sbar svg{display:block;fill:currentColor}
+.p-head{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:64px 14px 10px;background:var(--ios-bar);border-bottom:1px solid var(--ios-line);backdrop-filter:blur(20px)}
+.p-head .av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:1.05rem;background:linear-gradient(180deg,#A5A5AA,#86868B);color:#FFFFFF;flex:none}
+.p-head strong{font-weight:600;font-size:.9rem;display:flex;align-items:center;gap:2px}
+.p-head small{display:block;color:var(--ios-meta);font-size:.9rem}
+.p-head strong::after{content:"›";color:var(--ios-meta);font-weight:400;margin-left:4px}
+.plus{width:48px;height:48px;border-radius:50%;background:var(--ios-in);color:var(--ios-meta);display:grid;place-items:center;flex:none}
+.plus svg{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+.send{width:48px;height:48px;border-radius:50%;border:0;background:var(--ios-out);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.send svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.typing i{width:9px;height:9px;border-radius:50%;background:var(--ios-meta);display:block;animation:tp 1.2s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes tp{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.thread{list-style:none;margin:0;padding:10px 16px 14px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;min-width:0;display:flex;flex-direction:column;gap:3px}
+.stamp{align-self:center;color:var(--ios-meta);font-size:.9rem;margin:8px 0 6px;text-align:center}
+.stamp b{font-weight:600}
+.sms{position:relative;max-width:78%;padding:8px 14px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;line-height:1.35;margin-bottom:2px}
+.sms.last{margin-bottom:8px}
+.sms.in{align-self:flex-start;background:var(--ios-in);color:var(--ios-on-in)}
+.sms.out{align-self:flex-end;background:var(--ios-out);color:var(--ios-on-out)}
+.sms.last.in::before,.sms.last.out::before{content:"";position:absolute;bottom:0;width:20px;height:20px}
+.sms.last.in::before{left:-7px;background:var(--ios-in);border-bottom-right-radius:16px 14px}
+.sms.last.out::before{right:-7px;background:var(--ios-out);border-bottom-left-radius:16px 14px}
+.sms.last.in::after,.sms.last.out::after{content:"";position:absolute;bottom:0;width:26px;height:20px;background:var(--ios-bg)}
+.sms.last.in::after{left:-26px;border-bottom-right-radius:10px}
+.sms.last.out::after{right:-26px;border-bottom-left-radius:10px}
+.delivered{align-self:flex-end;color:var(--ios-meta);font-size:.9rem;margin:-2px 4px 6px 0}
+.sms.sys{align-self:center;background:none;color:var(--ios-meta);font-size:.9rem;text-align:center;max-width:100%;padding:2px 6px}
+.sms.sys::before,.sms.sys::after{display:none}
+.typing{align-self:flex-start;background:var(--ios-in);border-radius:20px;padding:13px 16px;display:flex;gap:5px}
+.p-input{display:flex;gap:8px;align-items:flex-end;overflow:hidden;padding:8px 12px 34px;background:var(--ios-bar);border-top:1px solid var(--ios-line)}
+.p-input textarea{flex:1;min-width:0;min-height:48px;max-height:120px;resize:none;border-radius:24px;border:1px solid var(--ios-line);background:var(--ios-field);color:var(--ios-on-in);font:inherit;padding:.55rem 1rem}
+.p-input textarea::placeholder{color:var(--ios-meta);opacity:1}
+.thread,.p-input textarea{scrollbar-width:none;-ms-overflow-style:none}.thread::-webkit-scrollbar,.p-input textarea::-webkit-scrollbar{display:none;width:0;height:0}
+.p-input .pill{min-height:48px;border-radius:24px;padding:.2rem .95rem;background:var(--ios-out);color:#FFFFFF;border-color:var(--ios-out);font-weight:600}
+.p-input .pill.mic{background:var(--ios-field);color:var(--ios-on-in);border-color:var(--ios-line)}
+.mic[aria-pressed="true"]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+
+/* Modal, push, toast */
+.modal-bg{position:fixed;inset:0;background:rgba(20,10,10,.45);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;z-index:60}
+.modal-bg.open{display:flex}
+.modal{background:var(--glass-2);border-radius:26px;max-width:620px;width:100%;padding:22px;display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h2{font-size:1.5rem}
+.mh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:14px;border-radius:16px;background:var(--glass)}
+.facts dt{font-weight:700;color:var(--muted)}.facts dd{margin:0}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--glass)}
+.pushes{position:fixed;top:16px;right:16px;z-index:80;display:grid;gap:10px;width:min(420px,calc(100% - 32px))}
+.push{background:var(--glass-2);backdrop-filter:blur(24px);border-radius:24px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.25);display:grid;grid-template-columns:auto 1fr;gap:10px;border:1px solid var(--line);animation:slide .3s ease;font-family:-apple-system,"SF Pro Text","Helvetica Neue",var(--font)}
+.push .app{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.9rem;grid-column:1/-1}
+.push .av.msg{background:linear-gradient(180deg,#5BE37D,#1FB848);color:#fff}
+@keyframes slide{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+.push .av{width:44px;height:44px;border-radius:12px;flex:none;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.push small{color:var(--muted);font-size:.9rem;display:block}
+.push .row-g{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--cta);color:var(--on-cta);padding:12px 18px;border-radius:14px;font-weight:700;z-index:90;display:none;gap:.5rem;align-items:center;max-width:calc(100% - 32px)}
+.toast.show{display:flex}
+@media (max-width:760px){.toast{bottom:110px}}
+.admin-banner{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:var(--glass);box-shadow:var(--shadow);font-weight:700}
+.admin-banner .av{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center}
+.foot{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-sms" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L20 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4.5M12 17.5v.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></symbol>
+  <symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1.5h6V12M17 10.5V19M15.8 19h2.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+</svg>
+
+<div class="proto"><span>Prototype – vælg version:</span>
+  <div class="seg" role="group" aria-label="Version">
+    <button type="button" data-ver="borger" aria-pressed="true">Borger</button>
+    <button type="button" data-ver="admin" aria-pressed="false">Administrator</button>
+  </div>
+</div>
+
+<div class="app">
+  <nav class="side" id="side" aria-label="Menu"></nav>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<div class="pushes" id="pushes" aria-live="assertive"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>window.__SEED={"events": [{"id": "e01", "data": {"title": "Fællesspisning", "date": "2026-11-20", "start": "17:30", "end": "19:30", "place": "Stationen", "org": "Røde Kors", "cats": ["senior", "ny"], "desc": "Vi spiser sammen for 40 kr. Tilmelding er ikke nødvendig. Alle er velkomne.", "status": "ok", "note": "", "price": "40 kr.", "participants": []}}, {"id": "e02", "data": {"title": "Foredrag: Hvorfor hedder Nørre Aaby Nørre Aaby?", "date": "2026-11-21", "start": "14:00", "end": "15:30", "place": "Stationen", "org": "Lokalhistorisk Arkiv", "cats": ["kultur", "senior"], "desc": "Hør om byens historie, fra kroen og jernbanen til i dag. Kaffe og kage. Gratis.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e03", "data": {"title": "Indendørs fodboldstævne for de yngste", "date": "2026-11-21", "start": "13:30", "end": "17:00", "place": "Hallen", "org": "Fodboldklubben", "cats": ["born", "idraet"], "desc": "Stævne for børn på 6 til 8 år. Kom og hep. Der er kiosk i hallen.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e04", "data": {"title": "Strikkecafé", "date": "2026-11-23", "start": "10:00", "end": "12:00", "place": "Stationen", "org": "Røde Kors", "cats": ["senior"], "desc": "Tag strikketøjet med og få en snak. Begyndere er også velkomne.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e05", "data": {"title": "Prøvetræning i jiu-jitsu for børn", "date": "2026-11-25", "start": "17:30", "end": "18:30", "place": "Hallen, lille sal", "org": "Jiu-jitsu-klubben", "cats": ["born", "idraet", "ny"], "desc": "Gratis prøvetræning for børn fra 7 år. Tag løst tøj på.", "status": "changed", "note": "Ny tid: kl. 17.30 i stedet for kl. 17.00", "price": "Gratis", "participants": []}}, {"id": "e06", "data": {"title": "Fællessang", "date": "2026-11-26", "start": "19:00", "end": "21:00", "place": "Stationen", "org": "Stationen", "cats": ["kultur", "senior"], "desc": "Vi synger fra Højskolesangbogen med klaver. Kaffe i pausen.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e07", "data": {"title": "Sjov fredag", "date": "2026-11-27", "start": "16:00", "end": "20:00", "place": "Hallen", "org": "Hallen", "cats": ["born", "idraet"], "desc": "Leg og aktiviteter for hele familien. Aftensmad kan købes i cafeteriet.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e08", "data": {"title": "Julemanden kommer til byen", "date": "2026-11-29", "start": "14:00", "end": "15:00", "place": "I byen ved Brugsen", "org": "Borgerforeningen", "cats": ["born", "ny"], "desc": "Første søndag i advent tænder vi juletræet, og julemanden kommer med slikposer.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e09", "data": {"title": "Seniorskolen: Fuglene i Lillebælt", "date": "2026-12-02", "start": "10:00", "end": "12:00", "place": "Stationen", "org": "Seniorskolen", "cats": ["senior", "kultur"], "desc": "", "status": "cancelled", "note": "Aflyst på grund af sygdom. Nyt foredrag 9. december.", "price": "", "participants": []}}, {"id": "e10", "data": {"title": "Tilflyttercafé", "date": "2026-12-03", "start": "19:00", "end": "21:00", "place": "Stationen", "org": "Borgerforeningen", "cats": ["ny", "kultur"], "desc": "Er du ny i Nørre Aaby? Mød naboer og foreninger over en kop kaffe. Sammen med Lokaludvalget.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e11", "data": {"title": "Juleløb på mountainbikesporet", "date": "2026-12-05", "start": "10:00", "end": "13:00", "place": "Mountainbikesporet", "org": "MTB-klubben", "cats": ["idraet", "born"], "desc": "Hyggeløb for alle aldre. Lån en cykel hos klubben.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}, {"id": "e12", "data": {"title": "Spejdernes juleløb med bål", "date": "2026-12-05", "start": "14:00", "end": "16:00", "place": "Spejderhytten", "org": "Spejderne", "cats": ["born"], "desc": "Løb i skoven med poster og snobrød over bål til sidst.", "status": "ok", "note": "", "price": "20 kr.", "participants": []}}, {"id": "e13", "data": {"title": "Babysalmesang", "date": "2026-12-06", "start": "10:00", "end": "11:00", "place": "Kirken", "org": "Nørre Aaby Kirke", "cats": ["born"], "desc": "Sang og rytmer for de mindste fra 2 til 10 måneder sammen med en voksen.", "status": "ok", "note": "", "price": "Gratis", "participants": []}}], "news": [{"id": "n1", "data": {"at": 1795170400000, "by": "Dorte", "eventId": "e08", "from": "Borgerforeningen", "kind": "forening", "title": "Vi søger hjælpere til julearrangementet", "text": "Første søndag i advent tænder vi juletræet, og julemanden kommer. Vi mangler 4 hjælpere til at dele slikposer ud og rydde op. Det tager en time."}}, {"id": "n2", "data": {"at": 1795163200000, "by": "Dorte", "eventId": "e10", "from": "Lokaludvalget", "kind": "by", "title": "Tilflyttercafé 3. december", "text": "Er du flyttet til Nørre Aaby inden for det seneste år? Kom og mød naboer og foreninger over en kop kaffe på Stationen."}}, {"id": "n3", "data": {"at": 1795087600000, "by": "Dorte", "eventId": "", "from": "Lokalhistorisk Arkiv", "kind": "forening", "title": "Har du gamle billeder fra byen?", "text": "Arkivet modtager gerne gamle fotos af butikker, gader og fester. Kom forbi onsdag kl. 14–17, så scanner vi dem, mens du venter."}}, {"id": "n4", "data": {"at": 1795001200000, "by": "Dorte", "eventId": "e05", "from": "Jiu-jitsu-klubben", "kind": "forening", "title": "Ny tid for børnetræning", "text": "Prøvetræningen for børn starter nu kl. 17.30 i stedet for kl. 17.00. Tag gerne en ven med."}}, {"id": "n5", "data": {"at": 1794914800000, "by": "Dorte", "eventId": "", "from": "Nørre Aaby by", "kind": "by", "title": "Nu kan du få SMS om byens arrangementer", "text": "Log ind med dit mobilnummer, og vælg om du vil have SMS eller pushbeskeder, når der sker noget i byen. Du kan altid slå det fra igen."}}], "subs": [{"id": "p12345678", "data": {"cats": ["senior"], "name": "Inger", "orgs": ["Borgerforeningen", "Røde Kors"], "phone": "12345678", "push": true, "sms": true, "verified": true, "createdAt": 1795173447410}}], "sms": []};</script>
+<script>/* Demo-udgave: erstatter Claudes database og AI med en lokal database i browseren
+   og en simuleret SMS-agent, der kender de faste flows i prototypen. */
+(function(){
+const KEY="naa-demo-db-v1", BASE="2026-11-27";
+const DAY=864e5;
+const pad=n=>String(n).padStart(2,"0");
+const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayD=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
+function shiftIso(s,days){const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+days);return isoOf(d);}
+
+/* ---------- Lokal database ---------- */
+let store;
+function seed(){
+  const S=JSON.parse(JSON.stringify(window.__SEED));
+  const off=Math.round((todayD()-new Date(BASE+"T00:00:00"))/DAY/7)*7;
+  S.events.forEach(e=>{e.data.date=shiftIso(e.data.date,off);});
+  S.news.forEach(n=>{n.data.at+=off*DAY;});
+  const db={};for(const c of ["events","news","subs","sms"]){db[c]={};(S[c]||[]).forEach(x=>db[c][x.id]=x.data);}
+  return db;
+}
+try{store=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+if(!store)store=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+save();
+const listeners=[];
+function notify(col){listeners.filter(l=>l.col===col).forEach(fire);}
+function fire(l){const docs=Object.entries(store[l.col]||{}).filter(([id,d])=>!l.f||l.f(d)).map(([id,d])=>({id,data:()=>JSON.parse(JSON.stringify(d))}));setTimeout(()=>l.cb({docs,metadata:{fromCache:false}}),0);}
+const split=p=>{const i=p.indexOf("/");return [p.slice(0,i),p.slice(i+1)];};
+function colRef(col,f){return{
+  where(field,op,v){return colRef(col,d=>(!f||f(d))&&d[field]===v);},
+  onSnapshot(cb){const l={col,f,cb};listeners.push(l);fire(l);return()=>{const i=listeners.indexOf(l);if(i>=0)listeners.splice(i,1);};},
+  async add(obj){const id="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);(store[col]=store[col]||{})[id]=JSON.parse(JSON.stringify(obj));save();notify(col);return{id};},
+  async get(){return{docs:Object.entries(store[col]||{}).filter(([i,d])=>!f||f(d)).map(([id,d])=>({id,data:()=>d}))};}
+};}
+function docRef(path){const [col,id]=split(path);return{
+  async set(obj){(store[col]=store[col]||{})[id]=JSON.parse(JSON.stringify(obj));save();notify(col);},
+  async update(obj){store[col]=store[col]||{};store[col][id]=Object.assign(store[col][id]||{},JSON.parse(JSON.stringify(obj)));save();notify(col);},
+  async delete(){if(store[col])delete store[col][id];save();notify(col);},
+  async get(){const d=(store[col]||{})[id];return{exists:!!d,id,data:()=>d};}
+};}
+const db={collection:c=>colRef(c),doc:docRef};
+window.__demoReset=()=>{localStorage.removeItem(KEY);localStorage.removeItem("naa-session");location.reload();};
+
+/* Demo-bruger er logget ind fra start */
+try{if(!localStorage.getItem("naa-session"))localStorage.setItem("naa-session","p12345678");}catch(e){}
+
+/* Demo: godkendelse kommer automatisk efter nogle sekunder */
+function autoApprove(){
+  Object.entries(store.events).forEach(([id,e])=>{
+    if(e.status!=="pending"||e.__demoTimer)return;e.__demoTimer=1;
+    setTimeout(async()=>{const cur=store.events[id];if(!cur||cur.status!=="pending")return;
+      const ap=cur.approvals||{};for(const k of Object.keys(ap))if(ap[k])ap[k].svar="ja";
+      await docRef("events/"+id).update({approvals:ap,status:"ok",approvedAt:Date.now()});
+      if(cur.creatorId)await colRef("sms").add({to:cur.creatorId,dir:"in",text:`Godt nyt! "${cur.title}" er godkendt af formanden og lederen på stedet. Det ligger nu i byens kalender.`,eventId:id,at:Date.now(),read:false});
+    },9000);
+  });
+}
+listeners.push({col:"events",cb:autoApprove});
+
+/* ---------- Simuleret SMS-agent ---------- */
+const HUSK="Skriv det hele i én SMS, så er du hurtigt færdig:\nHvad: (fx Julebanko)\nHvornår: (fx lør 5/12 kl. 14-16)\nHvor: (fx Hallen)\nPris: (fx 20 kr. eller gratis)\nTilmelding: (ja eller nej)\nMad og drikke: (hvis der er noget)";
+const STEDER=["Hallen, lille sal","Hallen","Stationen","Kirken","Skolen","Biblioteket","Spejderhytten","Mountainbikesporet","Udendørs i byen"];
+const MDR=["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"];
+const UGEDAG=[["søn",0],["man",1],["tir",2],["ons",3],["tor",4],["fre",5],["lør",6]];
+const st={draft:null,waitJa:false,waitOrg:false,collecting:false};
+const lc=s=>String(s||"").toLowerCase();
+
+function parseDate(t){
+  const T=todayD();let m;
+  if(/i morgen/.test(t))return isoOf(new Date(+T+DAY));
+  if(/i dag/.test(t))return isoOf(T);
+  if((m=t.match(/(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\s*(?:kr|:))/))){const d=+m[1],mo=+m[2]-1;let y=T.getFullYear();let c=new Date(y,mo,d);if(c<T)c=new Date(y+1,mo,d);return isoOf(c);}
+  for(let i=0;i<12;i++){const r=new RegExp("(\\d{1,2})\\.?\\s*"+MDR[i]);if((m=t.match(r))){let c=new Date(T.getFullYear(),i,+m[1]);if(c<T)c=new Date(T.getFullYear()+1,i,+m[1]);return isoOf(c);}}
+  for(const [w,n] of UGEDAG){if(new RegExp("\\b"+w+"(dag)?\\b").test(t)){let c=new Date(T);do{c=new Date(+c+DAY);}while(c.getDay()!==n);return isoOf(c);}}
+  return null;
+}
+const hhmm=(h,mi)=>`${pad(+h)}:${pad(+(mi||0))}`;
+function parseTime(t){let m;
+  if((m=t.match(/(?:kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|til)\s*(\d{1,2})(?:[:.](\d{2}))?(?!\s*(?:kr|\/))/)))return{start:hhmm(m[1],m[2]),slut:hhmm(m[3],m[4])};
+  if((m=t.match(/kl\.?\s*(\d{1,2})(?:[:.](\d{2}))?/)))return{start:hhmm(m[1],m[2])};
+  return{};}
+function parseEvent(raw){
+  const t=lc(raw),o={};let m;
+  if((m=raw.match(/hvad\s*:\s*([^\n]+)/i)))o.titel=m[1].trim();
+  const d=parseDate(t);if(d)o.dato=d;
+  Object.assign(o,parseTime(t));
+  const sted=STEDER.find(s=>t.includes(lc(s).split(",")[0])&&(!s.includes("lille")||t.includes("lille")));if(sted)o.sted=sted;
+  if(/gratis|ingen entré|(^|[^\d])0 kr/.test(t))o.pris="Gratis";else if((m=t.match(/(\d+)\s*kr\.?((?:\s*(?:pr\.?|per|for)\s*[a-zæøå]+)?)/)))o.pris=(m[1]+" kr."+m[2]).replace(/\s+/g," ").trim();
+  if(/(ingen|uden|ikke)\s+tilmelding|tilmelding\s*:?\s*nej/.test(t))o.tilmelding="Ingen tilmelding";else if(/tilmelding\s*:?\s*ja|med tilmelding|tilmelding nødvendig/.test(t))o.tilmelding="Ja, tilmelding";
+  if((m=raw.match(/mad og drikke\s*:\s*([^\n]+)/i)))o.mad=m[1].trim();
+  else if((m=raw.match(/(kaffe[^\n.]*|æbleskiver[^\n.]*|kage[^\n.]*|pølser[^\n.]*|mad[^\n.]*)/i)))o.mad=m[1].trim();
+  if(!o.titel){const first=raw.split(/[\n,.]/)[0].replace(/\b(lør|søn|man|tir|ons|tor|fre)(dag)?\b.*$/i,"").replace(/\bkl\b.*$/i,"").replace(/\d.*$/,"").replace(/^(vi (vil )?(holde|lave)|jeg vil (gerne )?(holde|lave)|opret)\s*/i,"").trim();if(first&&first.length>2&&first.length<50&&!/^(ja|nej|hej)$/i.test(first))o.titel=first.charAt(0).toUpperCase()+first.slice(1);}
+  return o;
+}
+const LBL={titel:"hvad det er",dato:"dato",start:"starttid",slut:"sluttid",sted:"sted",pris:"pris",tilmelding:"om man skal tilmelde sig (ja eller nej)"};
+const missing=d=>["titel","dato","start","slut","sted","pris","tilmelding"].filter(k=>!d[k]);
+const joinDa=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" og "+a[a.length-1];
+const DAGE=["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
+const dagTxt=iso=>{const d=new Date(iso+"T12:00:00");return `${DAGE[d.getDay()]} d. ${d.getDate()}. ${MDR[d.getMonth()]}`;};
+const tTxt=x=>x.replace(":00","").replace(":",".");
+
+async function agent(text,tools,first){
+  const T=n=>tools.find(x=>x.name===n);const call=async(n,a)=>{const x=T(n);return x?await x.execute(a):{fejl:"ukendt værktøj"};};
+  const t=lc(text).trim();
+  const intro=first?"Hej, jeg er en computer, der hjælper med spørgsmål om byen. ":"";
+
+  const ORGS=[["borgerforening","Borgerforeningen"],["røde kors","Røde Kors"]];
+  async function doCreate(){
+    const d=st.draft;
+    const r=await call("opret_arrangement",{titel:d.titel,forening:d.forening||"",dato:d.dato,start:d.start,slut:d.slut,sted:d.sted,pris:d.pris,tilmelding:d.tilmelding,mad:d.mad||"",beskrivelse:`${d.titel} i ${d.sted}.`,kategorier:[]});
+    if(r&&r.ok){st.draft=null;st.waitJa=st.waitOrg=st.collecting=false;const w=Array.isArray(r.venter_paa)?joinDa(r.venter_paa):r.venter_paa;return `Tak! Det er sendt til godkendelse hos ${w}. Du får en SMS, når de har svaret.`;}
+    if(r&&r.fejl&&/hvilken forening/i.test(r.fejl)){st.waitOrg=true;return "Hvilken forening er det for: "+r.fejl.replace(/^.*?:\s*/,"")+"?";}
+    st.draft=null;st.waitJa=st.waitOrg=st.collecting=false;
+    return (r&&r.fejl)?"Det kunne ikke oprettes: "+r.fejl.replace(/^AFVIST:\s*/,""):"Det kunne ikke oprettes. Prøv igen.";
+  }
+  async function summary(){
+    const d=st.draft;const miss=missing(d);
+    if(miss.length){st.collecting=true;st.waitJa=false;return `Tak! Jeg mangler kun ${joinDa(miss.map(k=>LBL[k]))}.`;}
+    st.collecting=false;
+    if(d.dato<isoOf(todayD())){d.dato=null;st.collecting=true;return "Datoen er allerede passeret. Hvilken dato skal det være?";}
+    const ov=await call("tjek_overlap",{dato:d.dato,start:d.start,slut:d.slut,sted:d.sted});
+    st.waitJa=true;
+    const o=(ov&&ov.overlap&&ov.overlap.length)?`\nObs: ${ov.overlap[0].titel} er samme dag kl. ${ov.overlap[0].tid}.`:"\nDer er ingen andre arrangementer samtidig.";
+    return `${d.titel}\n${dagTxt(d.dato)} kl. ${tTxt(d.start)}-${tTxt(d.slut)}\n${d.sted}\nPris: ${d.pris}\nTilmelding: ${d.tilmelding}${d.mad?"\nMad og drikke: "+d.mad:""}${o}\nSvar JA, så sender jeg det til godkendelse.`;
+  }
+  const merge=p=>{let n=0;for(const [k,v] of Object.entries(p)){if(!v)continue;if(k==="titel"&&st.draft.titel)continue;if(st.draft[k]!==v){st.draft[k]=v;n++;}}return n;};
+  const p=parseEvent(text);
+
+  if(st.waitOrg){const o=ORGS.find(([k])=>t.includes(k));if(o){st.waitOrg=false;st.draft.forening=o[1];return await doCreate();}st.waitOrg=false;st.draft=null;}
+  if(st.waitJa){
+    if(/^(ja|jep|yes|ok|okay|ja tak|gør det|send)\b/.test(t)){st.waitJa=false;return await doCreate();}
+    if(/^(nej|stop|annuller|fortryd)\b/.test(t)){st.waitJa=false;st.draft=null;return "Det er i orden, jeg har ikke sendt noget.";}
+    if(merge(p))return await summary();
+    st.waitJa=false;st.draft=null;
+  }
+  if(st.collecting&&st.draft){const before=missing(st.draft).length;merge(p);if(missing(st.draft).length<before)return await summary();st.collecting=false;st.draft=null;}
+
+  const wantsCreate=/opret|nyt arrangement|lave et arrangement|holde et arrangement|vil gerne (lave|holde|oprette)|vi vil (holde|lave)/.test(t);
+  const looksLikeEvent=!!(p.dato&&p.start)&&Object.keys(p).length>=4;
+  if(wantsCreate&&!looksLikeEvent){st.draft={};st.collecting=false;return intro+HUSK;}
+  if(looksLikeEvent&&(wantsCreate||st.draft||/hvad\s*:/.test(t)||/tilmelding|kr\.|gratis/.test(t))){st.draft=st.draft||{};merge(p);return intro+await summary();}
+
+  /* Tilmeldte */
+  if(/hvem (er|har) tilmeldt|hvor mange (er )?tilmeldt|tilmeldte/.test(t)){
+    const q=text.replace(/.*?(til|på|for)\s+/i,"").replace(/[?!.]/g,"").trim();
+    const r=await call("tilmeldte",{titel:q});
+    if(r.fejl)return "Jeg kan kun vise tilmeldte til arrangementer, du selv har oprettet. Skriv navnet på arrangementet.";
+    return `${r.i_alt} er tilmeldt ${r.titel} ${r.dag}${r.tilmeldte.length?": "+r.tilmeldte.join(", "):""}.`;
+  }
+
+  /* Tilmelding */
+  if(/skriv (mig|os)|tilmeld|vil gerne deltage|vil gerne med|meld (mig|os) til/.test(t)){
+    let n=1;if(/og min|og mine|og \w+ på|os\b|vi /.test(t))n=2;const nm=t.match(/(\d+|to|tre|fire|fem)\s*(personer|stk|voksne|i alt)/);if(nm)n={to:2,tre:3,fire:4,fem:5}[nm[1]]||+nm[1];
+    const q=text.replace(/^.*?\b(på|til)\s+/i,"").replace(/[?!.]/g,"").trim();
+    const r=await call("tilmeld_arrangement",{titel:q,antal:n});
+    if(r.ok)return `${intro}Du er tilmeldt ${r.titel}${r.antal>1?" ("+r.antal+" personer)":""} ${r.dag} kl. ${r.tid}, ${r.sted}. Pris: ${r.pris}.`;
+    if(r.flere)return "Der er flere med det navn. Hvilken dag mener du: "+r.flere.map(x=>x.dag).join(" eller ")+"?";
+    return intro+"Jeg kunne ikke finde det arrangement. Skriv gerne navnet, som det står i kalenderen.";
+  }
+
+  /* Vejr */
+  if(/vejr|paraply|regn|regnjakke|blæse|koldt|varmt/.test(t)){
+    const d=parseDate(t)||isoOf(todayD());const r=await call("vejr",{dato:d});
+    const reg=/regn|byger/.test(r.vejr);
+    return `${intro}${r.dato.charAt(0).toUpperCase()+r.dato.slice(1)}: ${r.vejr}, ${r.temperatur_min} til ${r.temperatur_max} grader og ${r.vind} vind.${/paraply/.test(t)?(reg?" Ja, tag paraply med.":" Paraplyen kan blive hjemme."):""}`;
+  }
+
+  /* Rute */
+  let m;
+  if((m=t.match(/fra\s+(?:den\s+|det\s+)?(.+?)\s+til\s+(?:den\s+|det\s+)?(.+?)[?.!]*$/))&&/gå|cykle|køre|kommer|vej|rute/.test(t)){
+    const tr=/cykl/.test(t)?"cykel":/kør|bil/.test(t)?"bil":"gang";
+    const r=await call("rute",{fra:m[1],til:m[2],transport:tr});
+    if(r.fejl)return intro+"Jeg kender ikke et af stederne. Prøv fx Stationen, Hallen, Biblioteket eller Bageren.";
+    return `${intro}Fra ${r.fra} til ${r.til} er der ${String(r.afstand_km).replace(".",",")} km, ca. ${r.minutter} min. ${r.vejvisning.slice(1).join(". ")}.`;
+  }
+
+  /* Åbningstider */
+  if(/lukker|åbner|åbent|åben|åbningstid/.test(t)){
+    const d=parseDate(t);const r=await call("aabningstider",{sted:t,dato:d||undefined});
+    if(r.fejl)return intro+"Det sted kender jeg ikke. Prøv fx Bageren, Dagligvarebutikken eller Biblioteket.";
+    return `${intro}${r.sted} har åbent ${r.aabent} ${/i dag/.test(t)||!d?"i dag":r.dag}.`;
+  }
+
+  /* Steder */
+  if((m=t.match(/er der (?:en |et |nogen )?(.+?)\s*(?:i byen|her|\?|$)/))&&!/noget|sker/.test(t)){
+    const r=await call("find_steder",{type:m[1]});
+    if(r.note)return intro+"Det har jeg ikke på min liste. Her er nogle af byens steder: "+r.steder.slice(0,4).map(x=>x.navn).join(", ")+".";
+    return intro+"Ja: "+r.steder.slice(0,2).map(x=>`${x.navn}, ${x.adresse}`).join(" og ")+".";
+  }
+
+  /* Søg i kalenderen */
+  if(/sker|arrangement|hvad er der|program|kalender|weekend|i aften|for børn|gratis|aktivitet/.test(t)){
+    const T0=todayD();let fra=isoOf(T0),til=isoOf(new Date(+T0+14*DAY)),dage="alle";
+    if(/weekend/.test(t)){let c=new Date(T0);while(c.getDay()!==6&&c.getDay()!==0)c=new Date(+c+DAY);fra=isoOf(c);til=isoOf(new Date(+c+(c.getDay()===6?1:0)*DAY));dage="weekend";}
+    else if(/i dag|i aften/.test(t))til=fra;else if(/i morgen/.test(t)){fra=til=isoOf(new Date(+T0+DAY));}
+    const a={fra,til,dage};if(/børn|familie/.test(t))a.maalgruppe="born";if(/senior|ældre/.test(t))a.maalgruppe="senior";if(/gratis/.test(t))a.gratis=true;if(/aften/.test(t))a.tidspunkt="aften";
+    const r=await call("find_begivenheder",a);
+    if(!r.antal)return intro+"Jeg kan ikke se noget i kalenderen i den periode. Spørg gerne om en anden dag.";
+    const l=r.arrangementer.filter(x=>x.status!=="aflyst").slice(0,3).map(x=>`${x.dag.charAt(0).toUpperCase()+x.dag.slice(1)} kl. ${x.tid}: ${x.titel} (${x.sted})`);
+    return intro+l.join(".\n")+".\nSkriv \"tilmeld\" og navnet, hvis du vil med.";
+  }
+
+  if(/^(hej|goddag|hejsa|godmorgen)\b/.test(t))return "Hej! Jeg er en computer, der hjælper med spørgsmål om byen. Du kan spørge, hvad der sker, eller skrive \"opret\" for at lave et arrangement.";
+  return intro+"Det forstod jeg ikke helt. Prøv fx \"Hvad sker der i weekenden?\", \"Skriv mig på julemanden kommer til byen\" eller \"opret\".";
+}
+
+async function sample(messages,opts){
+  const tools=(opts&&opts.tools)||[];
+  const first=messages.filter(x=>x.role==="user").length===1;
+  let last=messages[messages.length-1].content;if(typeof last!=="string")last=String(last);
+  last=last.includes("\n\nSMS:\n")?last.split("\n\nSMS:\n").pop():last;
+  const isHelper=tools.some(x=>x.name==="tilmeld_arrangement");
+  if(!isHelper)return{text:"I demoen virker SMS-agenten under Beskeder → Hjælperen. Her i administratorvisningen kan du godkende og se arrangementer."};
+  try{return{text:await agent(last,tools,first)};}catch(e){console.error(e);return{text:"Det forstod jeg ikke helt. Prøv at skrive det på en anden måde."};}
+}
+
+window.claude={use:async n=>n==="db"?db:n==="user"?{can:async()=>true,id:async()=>"p12345678"}:n==="sample"?sample:null};
+})();
+</script>
+<script>
+(function(){
+"use strict";
+const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
+const ic=id=>`<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const use=n=>(window.claude&&typeof window.claude.use==="function")?window.claude.use(n):Promise.resolve(null);
+const WD=["søn","man","tir","ons","tor","fre","lør"],WDL=["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
+const MO=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],MOL=["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"];
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toD=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d);};
+const TODAY=new Date();TODAY.setHours(0,0,0,0);const todayIso=iso(TODAY);
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const dshort=s=>{const d=toD(s);return `${WD[d.getDay()]} ${d.getDate()}. ${MO[d.getMonth()]}`;};
+const dlong=s=>{const d=toD(s);return `${WDL[d.getDay()]} ${d.getDate()}. ${MOL[d.getMonth()]}`;};
+const rel=s=>{const n=Math.round((toD(s)-TODAY)/864e5);return n===0?"I dag":n===1?"I morgen":cap(dlong(s));};
+const kl=h=>h?String(h).replace(":","."):"";
+const tspan=e=>e.end?`${kl(e.start)}–${kl(e.end)}`:kl(e.start);
+const mins=h=>{const [a,b]=String(h||"0:0").split(":").map(Number);return a*60+(b||0);};
+const CATS=[{id:"born",l:"Børn og familie"},{id:"senior",l:"Seniorer"},{id:"idraet",l:"Idræt og motion"},{id:"kultur",l:"Kultur"},{id:"ny",l:"Ny i byen"}];
+const catL=id=>(CATS.find(c=>c.id===id)||{l:id}).l;
+const ORGS=["Borgerforeningen","Lokalhistorisk Arkiv","Røde Kors","Seniorskolen","Håndboldklubben","Fodboldklubben","Gymnastikforeningen","Jiu-jitsu-klubben","MTB-klubben","Spejderne","Stationen","Hallen","Nørre Aaby Kirke","Lokaludvalget"];
+const ADMINS={"11223344":{name:"Dorte",role:"Formand for Borgerforeningen"}};
+/* Godkendelse: formanden for foreningen + lederen på stedet skal begge sige ja (eksempeldata) */
+const FORMAND={"Borgerforeningen":{n:"Dorte",ph:"11223344"},"Røde Kors":{n:"Inge",ph:"44556677"},"Lokalhistorisk Arkiv":{n:"Poul",ph:"40404040"},"Seniorskolen":{n:"Grethe",ph:"41414141"},"Håndboldklubben":{n:"Pia",ph:"42424242"},"Fodboldklubben":{n:"Henning",ph:"43434343"},"Gymnastikforeningen":{n:"Susanne",ph:"45454545"},"Jiu-jitsu-klubben":{n:"Kim",ph:"46464646"},"MTB-klubben":{n:"Lars",ph:"47474747"},"Spejderne":{n:"Ole",ph:"48484848"},"Stationen":{n:"Mette",ph:"77889900"},"Hallen":{n:"Jens",ph:"66778899"},"Nørre Aaby Kirke":{n:"Anne",ph:"49494949"},"Lokaludvalget":{n:"Erik",ph:"50505050"}};
+const STEDER=[{id:"Hallen",leder:"Jens",rolle:"Halinspektør i Hallen",ph:"66778899"},{id:"Hallen, lille sal",leder:"Jens",rolle:"Halinspektør i Hallen",ph:"66778899"},{id:"Stationen",leder:"Mette",rolle:"Leder af Stationen",ph:"77889900"},{id:"Kirken",leder:"Anne",rolle:"Kirketjener",ph:"49494949"},{id:"Skolen",leder:"Birgit",rolle:"Skoleleder",ph:"51515151"},{id:"Biblioteket",leder:"Lone",rolle:"Bibliotekar",ph:"52525252"},{id:"Spejderhytten",leder:"Ole",rolle:"Hytteansvarlig for Spejderhytten",ph:"48484848"},{id:"Mountainbikesporet",leder:null},{id:"Udendørs i byen",leder:null}];
+const lc1=t=>t?t[0].toLowerCase()+t.slice(1):t;
+const findSted=p=>{const q=String(p||"").toLowerCase();return STEDER.filter(x=>q.startsWith(x.id.toLowerCase())).sort((a,b)=>b.id.length-a.id.length)[0]||null;};
+function makeAppr(org,place,byPhone){const f=FORMAND[org]||{n:"Formanden",ph:""},st=findSted(place);
+  return {formand:{n:f.n,ph:f.ph,rolle:"Formand for "+org,svar:byPhone&&byPhone===f.ph?"ja":null},
+          sted:st&&st.leder?{n:st.leder,ph:st.ph,rolle:st.rolle,svar:byPhone&&byPhone===st.ph?"ja":null}:null};}
+const apprDone=a=>["formand","sted"].every(k=>!a[k]||a[k].svar==="ja");
+function apprHtml(e){const a=e.approvals;if(!a)return "";
+  return ["formand","sted"].filter(k=>a[k]).map(k=>{const x=a[k];const c=x.svar==="ja"?"st-ok":x.svar==="nej"?"st-can":"st-pen";
+    return `<span class="tag ${c}">${ic(x.svar==="ja"?"check":x.svar==="nej"?"x":"clock")}${esc(x.rolle)} (${esc(x.n)}): ${x.svar==="ja"?"Ja":x.svar==="nej"?"Nej":"Afventer"}</span>`;}).join("");}
+const mask=p=>{const d=String(p||"").replace(/\D/g,"");return d.length===8?`•• •• ${d.slice(4,6)} ${d.slice(6)}`:"–";};
+
+/* ---------- Tema / tekst ---------- */
+const root=document.documentElement;
+const isDark=()=>{const a=root.getAttribute("data-theme");return a?a==="dark":matchMedia("(prefers-color-scheme: dark)").matches;};
+function toggleTheme(){root.setAttribute("data-theme",isDark()?"light":"dark");try{localStorage.setItem("naa-theme",root.getAttribute("data-theme"));}catch(e){}renderSide();}
+try{const t=localStorage.getItem("naa-theme");if(t)root.setAttribute("data-theme",t);}catch(e){}
+const SIZES=[20,23,26];let sizeI=0;
+function setSize(i){sizeI=i;root.style.setProperty("--fs",SIZES[i]+"px");try{localStorage.setItem("naa-size",String(i));}catch(e){}renderSide();}
+try{const s=Number(localStorage.getItem("naa-size"));if(s>0&&s<3){sizeI=s;root.style.setProperty("--fs",SIZES[s]+"px");}}catch(e){}
+
+let tT;const toast=m=>{const t=$("#toast");t.innerHTML=ic("check")+`<span>${esc(m)}</span>`;t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),4200);};
+
+/* ---------- Tilstand ---------- */
+let db=null,sample=null,dict=null,tts=null,downloads=null,canWrite=true;
+let events=[],subs=[],mySms=[],news=[],loaded=false,loadErr="";
+let newsSeen=0;try{newsSeen=Number(localStorage.getItem("naa-news-seen"))||0;}catch(e){}
+let newsFilter="alle";
+let myId=null,me=null,session=null,admin=null,smsUnsub=null;
+try{session=localStorage.getItem("naa-session");}catch(e){}
+let ver="borger",page="kalender",adminIn=false;
+let bTab="inv";
+const BPAGES=[{id:"kalender",l:"Kalender",i:"cal"},{id:"mine",l:"Min side",i:"user"},{id:"indst",l:"Indstillinger",i:"grid"},{id:"besked",l:"Beskeder",i:"sms"},{id:"nyheder",l:"Nyheder",i:"news",bottom:true}];
+const APAGES=[{id:"oversigt",l:"Oversigt",i:"grid"},{id:"kalender",l:"Kalender",i:"cal"},{id:"sms",l:"SMS-agent",i:"sms"},{id:"borgere",l:"Borgere",i:"people"},{id:"nyheder",l:"Nyheder",i:"news",bottom:true}];
+const calState={borger:{y:TODAY.getFullYear(),m:TODAY.getMonth(),sel:todayIso},admin:{y:TODAY.getFullYear(),m:TODAY.getMonth(),sel:todayIso}};
+const filt=new Set();
+const pageLoad=Date.now();const notified=new Set();
+const lise={thread:[],chat:[],mine:new Set()};
+
+/* ---------- Data ---------- */
+(async()=>{
+  db=await use("db");
+  if(!db){loadErr="Data kan ikke hentes her. Åbn siden i Claude, og log ind.";render();return;}
+  const user=await use("user");
+  if(user){try{if(await user.can("data.write")===false)canWrite=false;}catch(e){} try{myId=await user.id();}catch(e){}}
+  if(!myId){try{myId=localStorage.getItem("naa-id");}catch(e){} if(!myId){myId="b"+Math.random().toString(36).slice(2,10);try{localStorage.setItem("naa-id",myId);}catch(e){}}}
+  const timer=setTimeout(()=>{if(!loaded){loadErr="Data svarer ikke. Prøv igen om lidt.";render();}},10000);
+  db.collection("events").onSnapshot(s=>{
+    events=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;loadErr="";if(!s.metadata.fromCache)clearTimeout(timer);
+    checkPush();softRender();
+  },()=>{clearTimeout(timer);loadErr="Data kunne ikke hentes.";render();});
+  db.collection("subs").onSnapshot(s=>{subs=s.docs.map(d=>Object.assign({id:d.id},d.data()));me=subs.find(x=>x.id===session)||null;softRender();},()=>{});
+  subscribeSms();
+  db.collection("news").onSnapshot(s=>{news=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||0)-(a.at||0));checkNewsPush();softRender();},()=>{});
+})();
+(async()=>{dict=await use("dictation");tts=await use("tts");downloads=await use("downloads");softRender();})();
+function subscribeSms(){
+  if(smsUnsub){smsUnsub();smsUnsub=null;} mySms=[];
+  if(!db||!session)return;
+  smsUnsub=db.collection("sms").where("to","==",session).onSnapshot(s=>{mySms=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.at||0)-(b.at||0));softRender();},()=>{});
+}
+function setSession(id){session=id;try{id?localStorage.setItem("naa-session",id):localStorage.removeItem("naa-session");}catch(e){}me=subs.find(x=>x.id===id)||null;subscribeSms();render();}
+const safeId=()=>String(myId||"anon").replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,120);
+const evById=id=>events.find(e=>e.id===id);
+const pCount=e=>(e.participants||[]).reduce((s,x)=>s+(x.antal||1),0);
+const pSms=e=>(e.participants||[]).filter(x=>x.via==="sms").reduce((s,x)=>s+(x.antal||1),0);
+const visible=e=>e.status!=="pending";
+function overlaps(e){return events.filter(x=>x.id!==e.id&&x.date===e.date&&x.status!=="cancelled").filter(x=>{const a1=mins(e.start),a2=e.end?mins(e.end):a1+120,b1=mins(x.start),b2=x.end?mins(x.end):b1+120;return a1<b2+30&&b1<a2+30&&((x.place||"").split(",")[0].toLowerCase()===(e.place||"").split(",")[0].toLowerCase()||(x.cats||[]).some(c=>(e.cats||[]).includes(c)));});}
+const matches=(sub,e)=>(sub.orgs||[]).includes(e.org)||!(sub.cats&&sub.cats.length)||(e.cats||[]).some(c=>sub.cats.includes(c));
+
+function threadHtml(list){
+  const now=new Date();const hh=`${pad(now.getHours())}.${pad(now.getMinutes())}`;
+  let out=`<li class="stamp"><b>SMS</b><br>I dag ${hh}</li>`;
+  const lastOut=list.map(x=>x.dir).lastIndexOf("out");
+  list.forEach((x,i)=>{out+=`<li class="sms ${x.dir}${!list[i+1]||list[i+1].dir!==x.dir?" last":""}">${x.dir==="out"?'<span class="sr-only">Sendt: </span>':x.dir==="in"?'<span class="sr-only">Modtaget: </span>':""}${esc(x.text)}</li>`;if(i===lastOut&&i===list.length-1)out+=`<li class="delivered" aria-hidden="true">Leveret</li>`;});
+  return out;
+}
+/* Push: nye godkendte arrangementer, mens borgeren har siden åben */
+function checkPush(){
+  if(ver!=="borger"||!me||!me.push)return;
+  events.filter(e=>e.status==="ok"&&e.approvedAt&&e.approvedAt>pageLoad&&!notified.has(e.id)&&matches(me,e)).forEach(e=>{notified.add(e.id);showPush(e);});
+}
+function newsForMe(n){if(!me)return true;const o=me.orgs||[];return n.kind==="by"||!o.length||o.includes(n.from);}
+function checkNewsPush(){
+  if(ver!=="borger"||!me||!me.push)return;
+  news.filter(n=>n.at>pageLoad&&!notified.has("n"+n.id)&&newsForMe(n)).forEach(n=>{notified.add("n"+n.id);
+    const box=document.createElement("div");box.className="push";
+    box.innerHTML=`<div class="app"><span>Nørre Aaby Fællesskab</span><span>nu</span></div><span class="av" aria-hidden="true">NAa</span><div><strong>Nyhed fra ${esc(n.from)}</strong><small>${esc(n.title)}</small></div><div class="row-g"><button class="pill sm cta" type="button">${ic("news")}Læs nyheden</button><button class="pill sm" type="button">${ic("x")}Luk</button></div>`;
+    const [r,c]=$$("button",box);r.onclick=()=>{box.remove();go("nyheder",true);};c.onclick=()=>box.remove();
+    $("#pushes").prepend(box);setTimeout(()=>box.remove(),15000);});
+}
+function showPush(e){
+  const box=document.createElement("div");box.className="push";
+  box.innerHTML=`<div class="app"><span>Nørre Aaby Fællesskab</span><span>nu</span></div><span class="av" aria-hidden="true">NAa</span><div><strong>Nyt arrangement: ${esc(e.title)}</strong><small>${esc(rel(e.date))} kl. ${esc(tspan(e))} · ${esc(e.place)}</small></div>
+   <div class="row-g"><button class="pill dark sm" type="button">${ic("cal")}Se arrangement</button><button class="pill sm" type="button">${ic("x")}Luk</button></div>`;
+  const [see,cl]=$$("button",box);
+  see.onclick=()=>{box.remove();openEvent(e.id,null);};cl.onclick=()=>box.remove();
+  $("#pushes").prepend(box);setTimeout(()=>box.remove(),15000);
+}
+
+/* ---------- Ramme ---------- */
+function renderSide(){
+  const pages=ver==="borger"?BPAGES:(adminIn?APAGES:[]);
+  const pend=events.filter(e=>e.status==="pending").length;
+  const unread=mySms.filter(m=>m.dir==="in"&&!m.read).length;
+  const newN=news.filter(n=>(n.at||0)>newsSeen&&newsForMe(n)).length;
+  const btn=p=>{let c="";
+    if(ver==="admin"&&p.id==="oversigt"&&pend)c=`<span class="cnt" aria-label="${pend} venter">${pend}</span>`;
+    if(ver==="borger"&&p.id==="besked"&&unread)c=`<span class="cnt" aria-label="${unread} nye">${unread}</span>`;
+    if(ver==="borger"&&p.id==="nyheder"&&newN&&page!=="nyheder")c=`<span class="cnt" aria-label="${newN} nye">${newN}</span>`;
+    return `<button class="nav" type="button" data-page="${p.id}" ${p.id===page?'aria-current="page"':""}><span class="ring">${ic(p.i)}</span>${p.l}${c}</button>`;};
+  $("#side").innerHTML=`<div class="logo" aria-hidden="true">NAa</div>`+pages.filter(p=>!p.bottom).map(btn).join("")+
+    `<div class="sp"></div>`+pages.filter(p=>p.bottom).map(btn).join("")+
+    `<button class="nav setting" type="button" id="sizeBtn"><span class="ring">${ic("text")}</span>${sizeI===2?"Normal tekst":"Større tekst"}</button>
+    <button class="nav setting" type="button" id="themeBtn"><span class="ring">${ic(isDark()?"sun":"moon")}</span>${isDark()?"Lys skærm":"Mørk skærm"}</button>`;
+  $$("[data-page]",$("#side")).forEach(b=>b.onclick=()=>go(b.dataset.page,true));
+  $("#sizeBtn").onclick=()=>setSize((sizeI+1)%3);$("#themeBtn").onclick=toggleTheme;
+}
+function go(p,focus){
+  page=p;
+  try{history.replaceState(null,"","#"+ver+"-"+p);}catch(e){}
+  render();
+  if(focus){const h=$("#main h1");if(h){h.setAttribute("tabindex","-1");h.focus();}}
+}
+$$("[data-ver]").forEach(b=>b.onclick=()=>{ver=b.dataset.ver;$$("[data-ver]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));page=ver==="borger"?"kalender":"oversigt";go(page,true);});
+function dressPhones(root){$$(".phone",root).forEach(p=>{if(p.querySelector(".sbar"))return;
+  p.insertAdjacentHTML("afterbegin",'<i class="hw hl hw-act" aria-hidden="true"></i><i class="hw hl hw-vup" aria-hidden="true"></i><i class="hw hl hw-vdn" aria-hidden="true"></i><i class="hw hr hw-side" aria-hidden="true"></i><i class="hw hr hw-cam" aria-hidden="true"></i>');
+  const sc=p.querySelector(".screen");if(!sc)return;const t=new Date().toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
+  sc.insertAdjacentHTML("afterbegin",`<div class="sbar" aria-hidden="true"><span>${t}</span><span class="ico"><svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx=".8"/><rect x="5" y="5.5" width="3.2" height="6.5" rx=".8"/><rect x="10" y="3" width="3.2" height="9" rx=".8"/><rect x="15" y="0" width="3.2" height="12" rx=".8"/></svg><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.4 0 4.6.9 6.3 2.5l1.2-1.3C14 1.5 11.3.4 8.5.4S3 1.5 1 3.5l1.2 1.3C3.9 3.2 6.1 2.3 8.5 2.3zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3C12.1 4.8 10.4 4.1 8.5 4.1S4.9 4.8 3.6 6l1.2 1.3c1-.9 2.3-1.4 3.7-1.4zm0 3.5c.5 0 1 .2 1.3.5L8.5 11.8 7.2 9.9c.3-.3.8-.5 1.3-.5z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" opacity=".45"/></svg></span></div>`);});}
+new MutationObserver(()=>{dressPhones(document);fitChat();}).observe(document.documentElement,{childList:true,subtree:true});
+const smallScreen=matchMedia("(max-width:600px)");
+function fitChat(){
+  const ph=$("#main .phone");const on=smallScreen.matches&&!!ph&&((ver==="borger"&&page==="besked")||(ver==="admin"&&page==="sms"));
+  document.body.classList.toggle("fullchat",on);
+  if(!on||!ph)return;const hd=ph.querySelector(".p-head");if(!hd||hd.querySelector(".fc"))return;
+  hd.insertAdjacentHTML("afterbegin",`<button class="fc l" type="button" id="fcBack">‹ Menu</button>${ver==="borger"?`<button class="fc r" type="button" id="fcSwap">${bTab==="spg"?"Invitationer":"Hjælperen"}</button>`:""}`);
+  $("#fcBack").onclick=()=>go(ver==="borger"?"kalender":"oversigt",true);
+  const sw=$("#fcSwap");if(sw)sw.onclick=()=>{bTab=bTab==="spg"?"inv":"spg";render();};
+}
+smallScreen.addEventListener("change",()=>render());
+function render(){renderSide();
+  const m=$("#main");
+  if(ver==="admin"&&!adminIn)return adminLogin(m);
+  ({borger:{kalender:bKal,mine:bMine,indst:bIndst,besked:bBeskeder,nyheder:bNyheder},admin:{oversigt:aOversigt,kalender:aKal,sms:aSms,borgere:aBorgere,nyheder:aNyheder}})[ver][page](m);
+  fitChat();
+}
+function softRender(){const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"))return renderSide();if(ver==="borger"&&page==="besked"&&bTab==="spg")return renderSide();render();}
+
+/* ---------- Kalender-komponent ---------- */
+function stTag(e){
+  if(e.status==="pending")return `<span class="tag st-pen">${ic("clock")}Afventer</span>`;
+  if(e.status==="changed")return `<span class="tag st-chg">${ic("clock")}Ændret tid</span>`;
+  if(e.status==="cancelled")return `<span class="tag st-can">${ic("x")}Aflyst</span>`;
+  return `<span class="tag st-ok">${ic("check")}Bekræftet</span>`;
+}
+function calendar(cs,list,onPick){
+  const first=new Date(cs.y,cs.m,1);const start=addDays(first,-((first.getDay()+6)%7));
+  const cells=[...Array(42)].map((_,i)=>addDays(start,i));
+  const byDay={};list.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
+  Object.values(byDay).forEach(a=>a.sort((x,y)=>x.start.localeCompare(y.start)));
+  const lastRowNeeded=cells.slice(35).some(d=>d.getMonth()===cs.m);
+  const use6=lastRowNeeded?cells:cells.slice(0,35);
+  return `<section class="cal" aria-labelledby="calT">
+    <div class="cal-head"><h2 id="calT">${cap(MOL[cs.m])} ${cs.y}</h2>
+      <div class="row-g"><button class="pill dark sm" type="button" data-cal="prev">${ic("left")}Forrige</button><button class="pill brand sm" type="button" data-cal="today">I dag</button><button class="pill dark sm" type="button" data-cal="next">Næste${ic("right")}</button></div></div>
+    <div class="grid7" role="group" aria-label="Dage i ${MOL[cs.m]}">
+      ${["man","tir","ons","tor","fre","lør","søn"].map(w=>`<div class="wd" aria-hidden="true">${w}</div>`).join("")}
+      ${use6.map(d=>{const k=iso(d);const ev=byDay[k]||[];const cls=["dcell",d.getMonth()!==cs.m?"out":"",k<todayIso?"past":"",k===todayIso?"today":""].join(" ");
+        return `<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k===cs.sel}" aria-label="${cap(dlong(k))}${ev.length?`, ${ev.length} ${ev.length===1?"arrangement":"arrangementer"}`:", intet"}">
+          <span class="dn" aria-hidden="true"><span>${d.getDate()}</span></span>
+          ${ev.slice(0,2).map(e=>`<span class="ev c-${esc((e.cats||["kultur"])[0])} ${e.status==="cancelled"?"can":""} ${e.status==="pending"?"pen":""}" aria-hidden="true">${esc(kl(e.start))} ${esc(e.title)}</span>`).join("")}
+          ${ev.length>2?`<span class="more" aria-hidden="true">+${ev.length-2} mere</span>`:""}
+          <span class="dots" aria-hidden="true">${ev.slice(0,4).map(()=>"<i></i>").join("")}</span></button>`;}).join("")}
+    </div></section>`;
+}
+function bindCalendar(scope,cs,rerender){
+  $$("[data-cal]",scope).forEach(b=>b.onclick=()=>{const a=b.dataset.cal;
+    if(a==="today"){cs.y=TODAY.getFullYear();cs.m=TODAY.getMonth();cs.sel=todayIso;}
+    else{const d=new Date(cs.y,cs.m+(a==="next"?1:-1),1);cs.y=d.getFullYear();cs.m=d.getMonth();}
+    rerender();const f=$(`[data-cal="${a}"]`);if(f)f.focus();});
+  $$("[data-day]",scope).forEach(b=>b.onclick=()=>{cs.sel=b.dataset.day;const d=toD(cs.sel);cs.y=d.getFullYear();cs.m=d.getMonth();rerender();const f=$(`[data-day="${cs.sel}"]`);if(f)f.focus();const p=$("#dayPanel");if(p&&innerWidth<1000)p.scrollIntoView({block:"start",behavior:"smooth"});});
+}
+function dayPanel(sel,list,admin){
+  const ev=list.filter(e=>e.date===sel).sort((a,b)=>a.start.localeCompare(b.start));
+  const next=!ev.length?list.filter(e=>e.date>sel&&e.status!=="cancelled").sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,3):[];
+  return `<aside class="daypanel" id="dayPanel" aria-labelledby="dpT"><h2 id="dpT">${esc(rel(sel))}</h2>
+    ${ev.length?ev.map(e=>evCard(e,admin)).join(""):`<p class="muted">Intet planlagt denne dag.</p>${next.length?`<h3 style="font-size:1.05rem">Næste arrangementer</h3>`+next.map(e=>evCard(e,admin,true)).join(""):""}`}
+  </aside>`;
+}
+function evCard(e,admin,withDate){
+  const joined=me&&(e.participants||[]).some(x=>x.subId===me.id);
+  return `<article class="evcard ${e.status==="cancelled"?"can":""}"><div class="row-g">${stTag(e)}${e.price?`<span class="tag st-pen">${esc(/gratis/i.test(e.price)?"Gratis":e.price)}</span>`:""}${(e.cats||[]).slice(0,2).map(c=>`<span class="tag c-${esc(c)}">${esc(catL(c))}</span>`).join("")}</div>
+    <h3>${esc(e.title)}</h3>
+    <div class="ln">${ic("clock")}<span>${withDate?esc(rel(e.date))+", ":""}kl. ${esc(tspan(e))}</span></div>
+    <div class="ln">${ic("pin")}<span>${esc(e.place)}</span></div>
+    <div class="ln">${ic("people")}<span>${esc(e.org)} · ${pCount(e)} tilmeldt${pSms(e)?` (${pSms(e)} via SMS)`:""}</span></div>
+    ${e.note?`<p><strong>${esc(e.note)}</strong></p>`:""}
+    <div class="row-g">${joined?`<span class="tag st-ok">${ic("check")}Du deltager</span>`:""}<button class="pill dark sm" type="button" data-open="${esc(e.id)}">${admin?"Detaljer":"Se mere og tilmeld"}</button></div></article>`;
+}
+
+/* ---------- BORGER ---------- */
+function bKal(m){
+  const cs=calState.borger;
+  const list=events.filter(visible).filter(e=>!filt.size||(e.cats||[]).some(c=>filt.has(c)));
+  m.innerHTML=`<div class="top"><div><div class="crumbs">Nørre Aaby</div><h1>Det sker i Nørre Aaby</h1></div>
+    <div class="row-g">${me?`<button class="pill" type="button" id="loginBtn">${ic("user")}${esc(me.name)}</button>`:`<button class="pill cta" type="button" id="loginBtn">${ic("user")}Log ind</button>`}</div></div>
+    <div class="chips" role="group" aria-label="Vis kun">${CATS.map(c=>`<button class="chip" type="button" data-f="${c.id}" aria-pressed="${filt.has(c.id)}"><span class="tick">${ic("check")}</span>${c.l}</button>`).join("")}</div>
+    ${!loaded?`<div class="state">${esc(loadErr||"Henter kalenderen …")}</div>`:`<div class="cal-wrap">${calendar(cs,list)}${dayPanel(cs.sel,list,false)}</div>`}
+    <p class="foot">Prototype · eksempeldata · ingen rigtige SMS'er eller pushbeskeder</p>`;
+  const lb=$("#loginBtn");if(lb)lb.onclick=()=>loginModal(lb);
+  $$("[data-f]",m).forEach(b=>b.onclick=()=>{const id=b.dataset.f;filt.has(id)?filt.delete(id):filt.add(id);bKal(m);$(`[data-f="${id}"]`).focus();});
+  bindCalendar(m,cs,()=>bKal(m));
+  $$("[data-open]",m).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+}
+/* ---------- Log ind med SMS-kode ---------- */
+const otp={};
+function smsBanner(text){
+  const box=document.createElement("div");box.className="push";box.setAttribute("role","alert");
+  box.innerHTML=`<div class="app"><span>Beskeder</span><span>nu</span></div><span class="av msg" aria-hidden="true">${ic("sms")}</span><div><strong>Nørre Aaby</strong><small style="font-size:1rem;color:var(--ink)">${esc(text)}</small></div><div class="row-g"><button class="pill sm" type="button">${ic("x")}Luk</button></div>`;
+  $("button",box).onclick=()=>box.remove();$("#pushes").prepend(box);setTimeout(()=>box.remove(),60000);
+}
+function sendCode(phone){const code=String(Math.floor(1000+Math.random()*9000));otp[phone]={code,exp:Date.now()+5*60000,tries:0};smsBanner(`Din kode er ${code}. Den gælder i 5 minutter.`);}
+function checkCode(phone,c){const o=otp[phone];if(!o)return "Tryk 'Send ny kode'.";if(Date.now()>o.exp)return "Koden er udløbet. Tryk 'Send ny kode'.";o.tries++;if(o.tries>3)return "For mange forkerte forsøg. Tryk 'Send ny kode'.";if(o.code!==c)return `Forkert kode. Du har ${3-o.tries} ${3-o.tries===1?"forsøg":"forsøg"} tilbage.`;delete otp[phone];return null;}
+const fmtPhone=p=>p.replace(/(\d{2})(?=\d)/g,"$1 ");
+function loginModal(opener,mode){
+  mode=mode||"borger";
+  const st={step:me&&mode==="borger"?"profile":"phone",phone:me?me.phone:""};
+  openModal(`<div class="mh"><h2 id="mTitle"></h2><button class="pill sm" type="button" data-close>${ic("x")}Luk</button></div><div id="lfBody"></div>`,opener);
+  const draw=()=>{
+    const body=$("#lfBody");
+    if(st.step==="phone"){
+      $("#mTitle").textContent=mode==="admin"?"Log ind som administrator":"Log ind";
+      body.innerHTML=`<form class="form" id="lf" novalidate>
+        <p>${mode==="admin"?"Skriv dit mobilnummer. Kun administratorer har adgang.":"Skriv dit mobilnummer. Vi sender dig en kode på SMS. Du skal ikke huske en adgangskode."}</p>
+        <div class="field"><label for="lp">Mobilnummer</label><input class="input" id="lp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="8 cifre" value="${esc(st.phone)}"></div>
+        ${mode==="admin"?`<p class="muted" style="font-size:.9rem">Prototype: Dortes nummer er 11 22 33 44.</p>`:`<p class="muted" style="font-size:.9rem">Prototype: brug et opdigtet nummer.</p>`}
+        <div class="err" id="lerr" role="alert">${ic("alert")}<span></span></div>
+        <button class="pill cta" type="submit" style="justify-content:center">${ic("sms")}Send kode</button></form>`;
+      $("#lp").focus();
+      $("#lf").onsubmit=ev=>{ev.preventDefault();const ph=$("#lp").value.replace(/\D/g,"");const er=$("#lerr");
+        if(ph.length!==8){$("span",er).textContent="Mobilnummeret skal have 8 cifre.";er.classList.add("show");$("#lp").focus();return;}
+        if(mode==="admin"&&!ADMINS[ph]){$("span",er).textContent="Det nummer har ikke administratoradgang.";er.classList.add("show");return;}
+        st.phone=ph;sendCode(ph);st.step="code";draw();};
+    }else if(st.step==="code"){
+      $("#mTitle").textContent="Skriv koden";
+      body.innerHTML=`<form class="form" id="lf" novalidate>
+        <p>Vi har sendt en kode med 4 cifre til <strong>${esc(fmtPhone(st.phone))}</strong>.</p>
+        <div class="field"><label for="lc">Kode</label><input class="input" id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="4" style="font-size:1.6rem;letter-spacing:.4em;max-width:220px"></div>
+        <div class="err" id="lerr" role="alert">${ic("alert")}<span></span></div>
+        <button class="pill cta" type="submit" style="justify-content:center">${ic("check")}Log ind</button>
+        <div class="row-g"><button class="pill sm" type="button" id="resend">${ic("sms")}Send ny kode</button><button class="pill sm" type="button" id="back">${ic("left")}Andet nummer</button></div></form>`;
+      $("#lc").focus();
+      $("#resend").onclick=()=>{sendCode(st.phone);$("#lc").value="";$("#lc").focus();};
+      $("#back").onclick=()=>{st.step="phone";draw();};
+      $("#lf").onsubmit=ev=>{ev.preventDefault();const c=$("#lc").value.replace(/\D/g,"");const er=$("#lerr");const msg=checkCode(st.phone,c);
+        if(msg){$("span",er).textContent=msg;er.classList.add("show");$("#lc").select();return;}
+        if(mode==="admin"){admin=Object.assign({phone:st.phone},ADMINS[st.phone]);adminIn=true;closeModal();go("oversigt",true);toast(`Velkommen, ${admin.name}`);return;}
+        const id="p"+st.phone;const ex=subs.find(x=>x.id===id);
+        if(ex){closeModal();setSession(id);toast(`Velkommen tilbage, ${ex.name}`);return;}
+        st.step="profile";draw();};
+    }else{
+      const s0=me||{name:"",sms:true,push:true,cats:[],orgs:[]};
+      $("#mTitle").textContent=me?"Dine indstillinger":"Opret din profil";
+      body.innerHTML=`<form class="form" id="lf" novalidate>
+        ${me?`<p class="muted">Logget ind med ${esc(fmtPhone(me.phone))}</p>`:`<p class="tag st-ok" style="justify-self:start">${ic("check")}Nummeret er bekræftet</p>`}
+        <div class="field"><label for="ln">Dit fornavn</label><input class="input" id="ln" autocomplete="given-name" value="${esc(s0.name)}"></div>
+        <div class="field"><span class="legend" id="orgL">Hvilken forening kommer du fra? (vælg gerne flere)</span>
+          <div class="chips" role="group" aria-labelledby="orgL">${ORGS.map(o=>`<button class="chip" type="button" data-org="${esc(o)}" aria-pressed="${(s0.orgs||[]).includes(o)}"><span class="tick">${ic("check")}</span>${esc(o)}</button>`).join("")}
+          <button class="chip" type="button" data-org="" aria-pressed="${me&&!(s0.orgs||[]).length}"><span class="tick">${ic("check")}</span>Ikke med i en forening</button></div></div>
+        <button class="switch" type="button" role="switch" id="swSms" aria-checked="${!!s0.sms}"><span>${ic("sms")} SMS-invitationer<small>Svar DELTAGER på SMS for at tilmelde dig</small></span><span class="track" aria-hidden="true"></span></button>
+        <button class="switch" type="button" role="switch" id="swPush" aria-checked="${!!s0.push}"><span>${ic("bell")} Pushbeskeder<small>Når et nyt arrangement bliver oprettet</small></span><span class="track" aria-hidden="true"></span></button>
+        <div class="field"><span class="legend" id="intL">Hvad interesserer dig?</span><div class="chips" role="group" aria-labelledby="intL">${CATS.map(c=>`<button class="chip" type="button" data-ic="${c.id}" aria-pressed="${(s0.cats||[]).includes(c.id)}"><span class="tick">${ic("check")}</span>${c.l}</button>`).join("")}</div><span class="muted" style="font-size:.9rem">Du får altid besked om din egen forenings arrangementer. Vælger du ingen interesser, får du besked om alt.</span></div>
+        <div class="err" id="lerr" role="alert">${ic("alert")}<span></span></div>
+        <button class="pill cta" type="submit" style="justify-content:center">${ic("check")}${me?"Gem":"Opret profil"}</button>
+        ${me?`<div class="row-g"><button class="pill sm danger" type="button" id="logout">${ic("logout")}Log ud</button><button class="pill sm" type="button" id="delete">${ic("x")}Slet min profil</button></div>`:""}
+      </form>`;
+      $("#ln").focus();
+      $$(".switch",body).forEach(sw=>sw.onclick=()=>sw.setAttribute("aria-checked",String(sw.getAttribute("aria-checked")!=="true")));
+      $$("[data-ic]",body).forEach(c=>c.onclick=()=>c.setAttribute("aria-pressed",String(c.getAttribute("aria-pressed")!=="true")));
+      $$("[data-org]",body).forEach(c=>c.onclick=()=>{const none=c.dataset.org==="";const on=c.getAttribute("aria-pressed")!=="true";
+        if(none){$$("[data-org]",body).forEach(x=>x.setAttribute("aria-pressed",String(x===c&&on)));}
+        else{c.setAttribute("aria-pressed",String(on));const n=$('[data-org=""]',body);if(n)n.setAttribute("aria-pressed","false");}});
+      const lo=$("#logout");if(lo)lo.onclick=()=>{closeModal();setSession(null);toast("Du er logget ud");};
+      const dl=$("#delete");if(dl)dl.onclick=async()=>{try{await db.doc("subs/"+me.id).delete();}catch(e){}closeModal();setSession(null);toast("Din profil er slettet");};
+      $("#lf").onsubmit=async ev=>{ev.preventDefault();const name=$("#ln").value.trim();const er=$("#lerr");
+        if(!name){$("span",er).textContent="Skriv dit fornavn.";er.classList.add("show");$("#ln").focus();return;}
+        if(!db||!canWrite){$("span",er).textContent="Du har ikke adgang til at gemme i denne prototype.";er.classList.add("show");return;}
+        const id="p"+st.phone;
+        const body2={name:name.slice(0,40),phone:st.phone,orgs:$$("[data-org][aria-pressed=true]",body).map(c=>c.dataset.org).filter(Boolean),sms:$("#swSms").getAttribute("aria-checked")==="true",push:$("#swPush").getAttribute("aria-checked")==="true",cats:$$("[data-ic][aria-pressed=true]",body).map(c=>c.dataset.ic),verified:true,createdAt:(me&&me.createdAt)||Date.now()};
+        try{await db.doc("subs/"+id).set(body2);}catch(e){$("span",er).textContent="Det kunne ikke gemmes. Prøv igen.";er.classList.add("show");return;}
+        const wasNew=!me;closeModal();setSession(id);toast(wasNew?`Velkommen, ${name}`:"Gemt");};
+    }
+  };
+  draw();
+}
+function bMine(m){
+  if(!me){m.innerHTML=`<div class="top"><h1>Min side</h1></div><div class="card" style="display:grid;gap:12px"><p>Log ind for at se de arrangementer, du har tilmeldt dig, og få SMS og pushbeskeder.</p><button class="pill cta" type="button" id="lb2" style="justify-self:start">${ic("user")}Log ind</button></div>`;$("#lb2").onclick=()=>loginModal($("#lb2"));return;}
+  const mine=events.filter(e=>(e.participants||[]).some(x=>x.subId===me.id)&&e.date>=todayIso).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const made=events.filter(e=>e.creatorId===me.id&&e.date>=todayIso).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const myOrgs=me.orgs||[];
+  const approver=[...Object.entries(FORMAND).filter(([o,f])=>f.ph===me.phone).map(([o])=>"formand for "+o),...STEDER.filter(x=>x.ph===me.phone).map(x=>lc1(x.rolle))];
+  m.innerHTML=`<div class="top"><div><div class="crumbs">${esc(me.name)}</div><h1>Min side</h1></div><div class="row-g"><button class="pill" type="button" id="setBtn">${ic("user")}Indstillinger</button></div></div>
+    ${made.length?`<section class="card" style="display:grid;gap:12px;margin-bottom:16px"><h2 style="font-size:1.3rem">Arrangementer, du har oprettet</h2>${made.map(e=>`<div style="display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)"><div class="row-g" style="justify-content:space-between"><strong>${esc(e.title)}</strong>${stTag(e)}</div><div class="muted">${esc(cap(dlong(e.date)))} kl. ${esc(tspan(e))} · ${esc(e.place)} · ${esc(e.org)}</div>${e.approvals?`<div class="row-g">${apprHtml(e)}</div>`:""}${e.status==="cancelled"&&e.note?`<div class="muted">${esc(e.note)}</div>`:""}</div>`).join("")}</section>`:""}
+    ${myOrgs.length?`<p class="note" style="margin-bottom:16px">${ic("sms")}<span>Vil ${esc(myOrgs.length>1?"en af dine foreninger":myOrgs[0])} holde et arrangement? Send en almindelig SMS til Nørre Aaby-hjælperen, fx "Vi vil holde julebanko i hallen 5. december kl. 15". Hjælperen spørger om det, der mangler, og sender det til godkendelse.</span></p>`:""}
+    ${approver.length?`<p class="note" style="margin-bottom:16px">${ic("bell")}<span>Du er ${esc(approver.join(" og "))}. Når nogen vil holde et arrangement, får du en SMS under Beskeder, som du svarer JA eller NEJ på.</span></p>`:""}
+    <div class="two"><div class="daypanel">${mine.length?mine.map(e=>evCard(e,false,true)).join(""):`<p class="card">Du har ikke tilmeldt dig noget endnu. Find noget i kalenderen.</p>`}</div>
+    <div class="card" style="display:grid;gap:10px"><h2 style="font-size:1.3rem">Dine beskeder</h2>
+      <div class="row-g"><span class="tag ${me.sms?"st-ok":"st-pen"}">${ic("sms")}SMS ${me.sms?"til":"fra"}</span><span class="tag ${me.push?"st-ok":"st-pen"}">${ic("bell")}Push ${me.push?"til":"fra"}</span></div>
+      <p><strong>Forening:</strong> ${me.orgs&&me.orgs.length?esc(me.orgs.join(", ")):"Ingen"}</p><p class="muted">${me.cats&&me.cats.length?"Interesser: "+me.cats.map(catL).join(", "):"Du får besked om alle arrangementer."}</p></div></div>`;
+  $("#setBtn").onclick=()=>go("indst",true);
+  $$("[data-open]",m).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+}
+function changePhone(opener){
+  const st={step:"phone",phone:""};
+  openModal(`<div class="mh"><h2 id="mTitle"></h2><button class="pill sm" type="button" data-close>${ic("x")}Luk</button></div><div id="cpBody"></div>`,opener);
+  const draw=()=>{const body=$("#cpBody");
+    if(st.step==="phone"){$("#mTitle").textContent="Skift telefonnummer";
+      body.innerHTML=`<form class="form" id="cf" novalidate><p>Dit nummer lige nu: <strong>${esc(fmtPhone(me.phone))}</strong>. Skriv dit nye mobilnummer, så sender vi en kode.</p><div class="field"><label for="cp">Nyt mobilnummer</label><input class="input" id="cp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="8 cifre"></div><div class="err" id="cerr" role="alert">${ic("alert")}<span></span></div><button class="pill cta" type="submit" style="justify-content:center">${ic("sms")}Send kode</button></form>`;
+      $("#cp").focus();
+      $("#cf").onsubmit=ev=>{ev.preventDefault();const ph=$("#cp").value.replace(/\D/g,""),er=$("#cerr");
+        const bad=ph.length!==8?"Mobilnummeret skal have 8 cifre.":ph===me.phone?"Det er allerede dit nummer.":"";
+        if(bad){$("span",er).textContent=bad;er.classList.add("show");return;}
+        st.phone=ph;sendCode(ph);st.step="code";draw();};
+    }else{$("#mTitle").textContent="Skriv koden";
+      body.innerHTML=`<form class="form" id="cf" novalidate><p>Vi har sendt en kode med 4 cifre til <strong>${esc(fmtPhone(st.phone))}</strong>.</p><div class="field"><label for="cc">Kode</label><input class="input" id="cc" inputmode="numeric" autocomplete="one-time-code" maxlength="4" style="font-size:1.6rem;letter-spacing:.4em;max-width:220px"></div><div class="err" id="cerr" role="alert">${ic("alert")}<span></span></div><button class="pill cta" type="submit" style="justify-content:center">${ic("check")}Gem nyt nummer</button><div class="row-g"><button class="pill sm" type="button" id="cre">${ic("sms")}Send ny kode</button><button class="pill sm" type="button" id="cbk">${ic("left")}Andet nummer</button></div></form>`;
+      $("#cc").focus();$("#cre").onclick=()=>{sendCode(st.phone);$("#cc").value="";$("#cc").focus();};$("#cbk").onclick=()=>{st.step="phone";draw();};
+      $("#cf").onsubmit=async ev=>{ev.preventDefault();const er=$("#cerr"),msg=checkCode(st.phone,$("#cc").value.replace(/\D/g,""));
+        if(msg){$("span",er).textContent=msg;er.classList.add("show");$("#cc").select();return;}
+        try{await db.doc("subs/"+me.id).update({phone:st.phone,verified:true});}catch(e){$("span",er).textContent="Det kunne ikke gemmes. Prøv igen.";er.classList.add("show");return;}
+        closeModal();toast("Dit nummer er ændret");};
+    }};
+  draw();
+}
+function bIndst(m){
+  if(!me){m.innerHTML=`<div class="top"><h1>Indstillinger</h1></div><div class="card" style="display:grid;gap:12px"><p>Log ind for at ændre dine indstillinger.</p><button class="pill cta" type="button" id="lb4" style="justify-self:start">${ic("user")}Log ind</button></div>`;$("#lb4").onclick=()=>loginModal($("#lb4"));return;}
+  const ch=me.push&&me.sms?"both":me.push?"push":me.sms?"sms":"none",cats=me.cats||[];
+  const OPT=[["push","Push","bell"],["sms","SMS","sms"],["both","Begge","check"],["none","Ingen","x"]];
+  const DESC={push:"Du får en besked på skærmen, når der sker noget nyt.",sms:"Du får en almindelig tekstbesked på din mobil. Det kræver ingen app.",both:"Du får både push og SMS.",none:"Du får ingen beskeder, men kan altid se alt i kalenderen."};
+  const swt=(id,on,ico,t,s)=>`<button class="switch" type="button" role="switch" id="${id}" aria-checked="${on}"><span>${ic(ico)} ${t}<small>${s}</small></span><span class="track" aria-hidden="true"></span></button>`;
+  m.innerHTML=`<div class="top"><div><div class="crumbs">${esc(me.name)}</div><h1>Indstillinger</h1></div></div><div class="set">
+   <section class="card"><h2>Min telefon</h2><p>Dit nummer: <strong>${esc(fmtPhone(me.phone||""))}</strong></p><div><button class="pill dark" type="button" id="sPh">${ic("sms")}Skift telefonnummer</button></div></section>
+   <section class="card"><h2>Sådan vil jeg have besked</h2><div class="row-g" role="group" aria-label="Besked via">${OPT.map(o=>`<button class="pill" type="button" data-ch="${o[0]}" aria-pressed="${ch===o[0]}">${ic(o[2])}${o[1]}</button>`).join("")}</div><p class="muted">${DESC[ch]}</p></section>
+   <section class="card"><h2>Hvad vil jeg høre om?</h2><p class="muted">Vælg det, du er interesseret i. Vælger du ingenting, får du besked om alt.</p><div class="chips" role="group" aria-label="Interesser">${CATS.map(c=>`<button class="chip" type="button" data-sc="${c.id}" aria-pressed="${cats.includes(c.id)}"><span class="tick">${ic("check")}</span>${esc(c.l)}</button>`).join("")}</div></section>
+   <section class="card"><h2>Besked på det rigtige tidspunkt</h2>${swt("sRem",me.remind!==false,"clock","Påmindelse dagen før","Vi minder dig om arrangementer, du har tilmeldt dig")}${swt("sQuiet",!!me.quiet,"moon","Stille aften","Ingen beskeder efter kl. 21")}</section>
+   <section class="card"><h2>Tekst og udseende</h2><div class="row-g" role="group" aria-label="Tekststørrelse">${["Normal","Stor","Størst"].map((l,i)=>`<button class="pill" type="button" data-sz="${i}" aria-pressed="${sizeI===i}">${l}</button>`).join("")}</div><div><button class="pill" type="button" id="sTheme">${ic(isDark()?"sun":"moon")}${isDark()?"Lyst udseende":"Mørkt udseende"}</button></div></section>
+   <section class="card"><h2>Min profil</h2><div class="field"><label for="sName">Mit navn</label><input class="input" id="sName" maxlength="40" value="${esc(me.name)}"></div><div class="row-g"><button class="pill cta" type="button" id="sNameSave">Gem navn</button><button class="pill" type="button" id="sMore">Vælg foreninger</button></div></section>
+   <section class="card"><div class="row-g"><button class="pill" type="button" id="sOut">${ic("logout")}Log ud</button><button class="pill no" type="button" id="sDel">${ic("trash")}Slet min profil</button></div></section></div>`;
+  const upd=async o=>{try{await db.doc("subs/"+me.id).update(o);toast("Gemt");}catch(e){toast("Det kunne ikke gemmes");}};
+  $("#sPh").onclick=()=>changePhone($("#sPh"));
+  $$("[data-ch]",m).forEach(b=>b.onclick=()=>{const v=b.dataset.ch;upd({push:v==="push"||v==="both",sms:v==="sms"||v==="both"});});
+  $$("[data-sc]",m).forEach(b=>b.onclick=()=>{const id=b.dataset.sc,c=cats.includes(id)?cats.filter(x=>x!==id):cats.concat(id);upd({cats:c});});
+  [["#sRem","remind"],["#sQuiet","quiet"]].forEach(([s,k])=>{const b=$(s);b.onclick=()=>{const v=b.getAttribute("aria-checked")!=="true";b.setAttribute("aria-checked",String(v));upd({[k]:v});};});
+  $$("[data-sz]",m).forEach(b=>b.onclick=()=>{setSize(+b.dataset.sz);render();});
+  $("#sTheme").onclick=()=>{toggleTheme();render();};
+  $("#sNameSave").onclick=()=>{const n=$("#sName").value.trim();if(!n){toast("Skriv dit fornavn");return;}upd({name:n.slice(0,40)});};
+  $("#sMore").onclick=()=>loginModal($("#sMore"));
+  $("#sOut").onclick=()=>{setSession(null);toast("Du er logget ud");};
+  const dl=$("#sDel");dl.onclick=async()=>{if(!dl.dataset.arm){dl.dataset.arm="1";dl.lastChild.textContent="Tryk igen for at slette";setTimeout(()=>{dl.dataset.arm="";dl.lastChild.textContent="Slet min profil";},5000);return;}
+    try{await db.doc("subs/"+me.id).delete();}catch(e){}setSession(null);toast("Din profil er slettet");};
+}
+function bBeskeder(m){
+  (bTab==="spg"?bSpoerg:bBesked)(m);
+  const seg=document.createElement("div");seg.className="bseg";seg.setAttribute("role","group");seg.setAttribute("aria-label","Vælg beskeder");
+  seg.innerHTML=[["inv","Invitationer"],["spg","Hjælperen"]].map(([k,l])=>`<button type="button" data-bt="${k}" aria-pressed="${bTab===k}">${l}</button>`).join("");
+  const top=m.querySelector(".top");top?top.after(seg):m.prepend(seg);
+  $$("[data-bt]",seg).forEach(b=>b.onclick=()=>{if(bTab===b.dataset.bt)return;bTab=b.dataset.bt;render();});
+}
+function bBesked(m){
+  m.innerHTML=`<div class="top"><div><div class="crumbs">Invitationer fra foreningerne</div><h1>Beskeder</h1></div></div>
+    ${!me?`<div class="card" style="display:grid;gap:12px"><p>Log ind og slå SMS-invitationer til. Når administratoren godkender et arrangement, får du en SMS her, som du kan svare DELTAGER på.</p><button class="pill cta" type="button" id="lb3" style="justify-self:start">${ic("user")}Log ind</button></div>`
+    :`<div class="two"><div class="phone" role="region" aria-label="${esc(me.name)}s telefon"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">NA</span><strong>Nørre Aaby</strong><small>Fællesskab · SMS</small></div>
+      <ol class="thread" id="th" aria-label="SMS'er" aria-live="polite">${mySms.length?threadHtml(mySms):`<li class="stamp">Ingen SMS'er endnu.<br>De kommer, når et arrangement bliver godkendt.</li>`}</ol>
+      <form class="p-input" id="bf"><label class="sr-only" for="bin">Svar på SMS</label><textarea id="bin" rows="1" placeholder="SMS"></textarea><button class="pill" type="submit">Send</button></form></div></div>
+      <div class="card" style="display:grid;gap:10px"><h2 style="font-size:1.2rem">Svar med ét ord</h2><div class="chips">${["Deltager","Ja, vi kommer 2","Nej tak","Hvad koster det?"].map(t=>`<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <p class="muted">Ældre uden app kan svare fra en helt almindelig telefon. Svaret kommer med i deltagerlisten.</p></div></div>`}`;
+  const lb=$("#lb3");if(lb){lb.onclick=()=>loginModal(lb);return;}
+  const th=$("#th");if(th)th.scrollTop=th.scrollHeight;
+  $$("[data-t]",m).forEach(b=>b.onclick=()=>{$("#bin").value=b.dataset.t;$("#bin").focus();});
+  $("#bf").onsubmit=e=>{e.preventDefault();const v=$("#bin").value.trim();if(!v)return;$("#bin").value="";bReply(v);};
+  $("#bin").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#bf").requestSubmit();}});
+  mySms.filter(x=>x.dir==="in"&&!x.read).forEach(x=>{db.doc("sms/"+x.id).update({read:true}).catch(()=>{});});
+}
+async function addSms(to,dir,text,eventId,extra){if(!db)return;try{await db.collection("sms").add(Object.assign({to,dir,text:String(text).slice(0,400),eventId:eventId||"",at:Date.now(),read:dir!=="in"},extra||{}));}catch(e){}}
+/* Nyt arrangement fra en forening: gemmes som "Afventer" og sendes til godkendelse */
+async function newEvent(d,by){
+  const appr=makeAppr(d.org,d.place,by.phone);
+  const doc={title:String(d.title).slice(0,120),org:String(d.org).slice(0,80),date:d.date,start:String(d.start).padStart(5,"0"),end:d.end?String(d.end).padStart(5,"0"):"",place:String(d.place).slice(0,80),cats:(d.cats||[]).slice(0,3),desc:String(d.desc||"").slice(0,400),price:String(d.price||"").slice(0,60),signup:String(d.signup||"").slice(0,120),contact:String(d.contact||"").slice(0,80),maxP:+d.maxP||0,extra:String(d.extra||"").slice(0,200),status:"pending",note:"",participants:[],createdVia:by.via||"app",creator:by.name,creatorId:by.id||"",approvals:appr,createdAt:Date.now()};
+  const ref=await db.collection("events").add(doc);const e=Object.assign({id:ref.id},doc);
+  for(const k of ["formand","sted"]){const x=appr[k];if(!x||x.svar||!x.ph)continue;
+    await addSms("p"+x.ph,"in",`Godkendelse: ${by.name} fra ${e.org} vil holde "${e.title}" ${dlong(e.date)} kl. ${tspan(e)}, ${e.place}. Svar JA eller NEJ.`,e.id,{kind:"godkend",role:k});}
+  if(apprDone(appr))await approve(e.id,e);
+  return e;
+}
+async function answerAppr(e,role,svar,meName){
+  const a=JSON.parse(JSON.stringify(e.approvals||{}));if(!a[role])return;a[role].svar=svar;a[role].at=Date.now();
+  const tellCreator=async t=>{if(e.creatorId)await addSms(e.creatorId,"in",t,e.id);if(lise.mine.has(e.id))liseSms("in",t);};
+  if(svar==="nej"){await db.doc("events/"+e.id).update({approvals:a,status:"cancelled",note:`Ikke godkendt af ${lc1(a[role].rolle)}`});
+    await tellCreator(`Desværre: "${e.title}" ${dlong(e.date)} blev ikke godkendt af ${lc1(a[role].rolle)} (${a[role].n}). Kontakt ${a[role].n}, hvis I vil finde en anden løsning.`);
+    return "Tak. Arrangøren får besked om, at det ikke blev godkendt.";}
+  await db.doc("events/"+e.id).update({approvals:a});
+  if(apprDone(a)){await approve(e.id,Object.assign({},e,{approvals:a}));return `Tak, ${meName}. Alle har sagt ja, så "${e.title}" ligger nu i kalenderen.`;}
+  const other=a[role==="formand"?"sted":"formand"];
+  return `Tak, ${meName}. Vi venter nu på svar fra ${lc1(other.rolle)} (${other.n}).`;
+}
+function classify(t){const s=t.toLowerCase().trim();if(/^stop\b/.test(s))return {k:"stop"};if(/afmeld/.test(s))return {k:"afmeld"};if(/^(nej|kan ikke|desværre)/.test(s))return {k:"nej"};const n=(s.match(/\b(\d{1,2})\b/)||[])[1];if(/^(deltager|ja|jeg kommer|vi kommer|kommer|tilmeld)/.test(s))return {k:"ja",antal:n?Math.min(10,+n):1};return {k:"?"};}
+let bBusy=false;
+async function bReply(text){
+  if(bBusy||!me)return;const id=me.id;
+  await addSms(id,"out",text);
+  const lastInv=[...mySms].reverse().find(x=>x.dir==="in"&&x.eventId);const e=lastInv&&evById(lastInv.eventId);
+  if(e&&lastInv.kind==="godkend"){const c0=classify(text);
+    if(e.status!=="pending"||(e.approvals&&e.approvals[lastInv.role]&&e.approvals[lastInv.role].svar)){await addSms(id,"in","Tak. Den sag er allerede afgjort.");return;}
+    if(c0.k!=="ja"&&c0.k!=="nej"){await addSms(id,"in","Svar JA for at godkende eller NEJ for at afvise.",e.id,{kind:"godkend",role:lastInv.role});return;}
+    try{await addSms(id,"in",await answerAppr(e,lastInv.role,c0.k,me.name));}catch(err){await addSms(id,"in","Det gik galt. Prøv igen.");}
+    return;}
+  if(!e){await addSms(id,"in","Tak for din besked. Du får en SMS, når der er et nyt arrangement.");return;}
+  let c=classify(text);
+  if(c.k==="?"){sample=sample||await use("sample");
+    if(sample){bBusy=true;try{const r=await sample(`SMS-svar fra ${me.name} på invitation til: ${JSON.stringify({titel:e.title,forening:e.org,dato:dlong(e.date),tid:tspan(e),sted:e.place,beskrivelse:e.desc||""})}. SMS: """${text}""". Svar KUN med JSON {"svar":"ja"|"nej"|"spørgsmål","antal":tal,"besked":"kort dansk SMS, max 2 sætninger, kun ud fra oplysningerne, slut med: Svar DELTAGER eller NEJ."}`,{cache:false,modelTier:"quick"});
+      const mm=(r.text||"").match(/\{[\s\S]*\}/);const j=mm?JSON.parse(mm[0]):{};
+      if(j.svar==="ja")c={k:"ja",antal:Math.max(1,Math.min(10,+j.antal||1))};else if(j.svar==="nej")c={k:"nej"};else{await addSms(id,"in",String(j.besked||"Svar DELTAGER eller NEJ."),e.id);return;}
+    }catch(err){}finally{bBusy=false;}}
+    if(c.k==="?"){await addSms(id,"in","Svar DELTAGER eller NEJ.",e.id);return;}}
+  if(c.k==="ja"){const p=(e.participants||[]).filter(x=>x.subId!==me.id);p.push({name:me.name,via:"sms",antal:c.antal,subId:me.id});
+    try{await db.doc("events/"+e.id).update({participants:p});}catch(err){await addSms(id,"in","Svaret kunne ikke gemmes. Prøv igen.");return;}
+    await addSms(id,"in",`Tak, ${me.name}. Du er tilmeldt "${e.title}"${c.antal>1?` (${c.antal} pers.)`:""} ${dlong(e.date)} kl. ${tspan(e)}, ${e.place}.${e.price?` Pris: ${e.price}.`:""} Påmindelse dagen før. Svar AFMELD hvis du ikke kan.`,e.id);}
+  else if(c.k==="nej")await addSms(id,"in","Tak for svar.",e.id);
+  else if(c.k==="afmeld"){const p=(e.participants||[]).filter(x=>x.subId!==me.id);try{await db.doc("events/"+e.id).update({participants:p});}catch(err){}await addSms(id,"in","Du er afmeldt.",e.id);}
+  else{try{await db.doc("subs/"+me.id).update({sms:false});}catch(err){}await addSms(id,"in","Du får ikke flere SMS'er.");}
+}
+
+/* ---------- Nyheder ---------- */
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return "lige nu";if(m<60)return `for ${m} min. siden`;const h=Math.round(m/60);if(h<24)return `for ${h} ${h===1?"time":"timer"} siden`;const d=new Date(t);return `${d.getDate()}. ${MOL[d.getMonth()]}`;};
+function newsCard(n,admin){const isBy=n.kind==="by";
+  return `<article class="evcard"><div class="row-g"><span class="tag ${isBy?"c-ny":"c-kultur"}">${isBy?"Fra byen":"Fra foreningerne"}</span><span class="muted" style="font-size:.9rem">${esc(ago(n.at||0))}</span></div>
+    <div class="ln" style="align-items:center">${ic(isBy?"pin":"people")}<strong>${esc(n.from)}</strong></div>
+    ${n.image?`<img src="${n.image}" alt="${esc(n.title)}" style="width:100%;max-height:300px;object-fit:cover;border-radius:16px">`:""}<h3>${esc(n.title)}</h3><p>${esc(n.text)}</p>
+    <div class="row-g">${n.eventId&&evById(n.eventId)?`<button class="pill dark sm" type="button" data-open="${esc(n.eventId)}">${ic("cal")}Se arrangementet</button>`:""}${tts&&!admin?`<button class="pill sm" type="button" data-read="${esc(n.id)}">${ic("speak")}Læs op</button>`:""}${admin&&canWrite?`<button class="pill sm" type="button" data-del="${esc(n.id)}">${ic("trash")}Slet</button>`:""}</div></article>`;}
+function bNyheder(m){
+  newsSeen=Date.now();try{localStorage.setItem("naa-news-seen",String(newsSeen));}catch(e){}
+  const mineOrgs=me&&me.orgs&&me.orgs.length?me.orgs:null;
+  const F=[{id:"alle",l:"Alle"},{id:"forening",l:"Foreningerne"},{id:"by",l:"Byen"}].concat(mineOrgs?[{id:"min",l:"Min forening"}]:[]);
+  if(!F.some(f=>f.id===newsFilter))newsFilter="alle";
+  const list=news.filter(n=>newsFilter==="alle"||(newsFilter==="by"&&n.kind==="by")||(newsFilter==="forening"&&n.kind!=="by")||(newsFilter==="min"&&mineOrgs&&mineOrgs.includes(n.from)));
+  m.innerHTML=`<div class="top"><div><div class="crumbs">Nørre Aaby</div><h1>Nyheder</h1></div></div>
+    <div class="chips" role="group" aria-label="Vis nyheder fra">${F.map(f=>`<button class="chip" type="button" data-nf="${f.id}" aria-pressed="${newsFilter===f.id}"><span class="tick">${ic("check")}</span>${f.l}</button>`).join("")}</div>
+    ${!loaded?`<div class="state">${esc(loadErr||"Henter …")}</div>`:`<div class="daypanel" style="max-width:760px">${list.length?list.map(n=>newsCard(n,false)).join(""):`<p class="card">Ingen nyheder her endnu.</p>`}</div>`}
+    ${me&&!me.push?`<p class="note" style="max-width:760px">${ic("bell")}<span>Slå pushbeskeder til under "Indstillinger", så får du besked, når der kommer nyheder.</span></p>`:""}`;
+  $$("[data-nf]",m).forEach(b=>b.onclick=()=>{newsFilter=b.dataset.nf;bNyheder(m);$(`[data-nf="${newsFilter}"]`).focus();});
+  $$("[data-open]",m).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+  $$("[data-read]",m).forEach(b=>b.onclick=()=>{const n=news.find(x=>x.id===b.dataset.read);if(n&&tts)tts.speak(`Nyhed fra ${n.from}. ${n.title}. ${n.text}`.slice(0,1900)).catch(()=>{});});
+  renderSide();
+}
+function shrinkImg(file,max=700){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.72));};im.src=r.result;};r.readAsDataURL(file);});}
+function aNyheder(m){
+  m.innerHTML=adminTop("Nyheder","Nyheder")+`<div class="two">
+    <form class="card form" id="nf" novalidate><h2 style="font-size:1.3rem">Skriv en nyhed</h2>
+      <div class="field"><label for="nfrom">Fra</label><select class="input" id="nfrom"><option value="by|Nørre Aaby by">Nørre Aaby by (fælles)</option>${ORGS.map(o=>`<option value="forening|${esc(o)}">${esc(o)}</option>`).join("")}</select></div>
+      <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" maxlength="90"></div>
+      <div class="field"><label for="nx">Tekst</label><textarea class="input" id="nx" rows="4" maxlength="500" style="resize:vertical"></textarea></div>
+      <div class="field"><label for="nimgb">Billede (valgfrit)</label><input id="nimg" type="file" accept="image/*" hidden><div><button class="pill dark" type="button" id="nimgb">Vælg billede</button></div><div id="nprev"></div></div>
+      <div class="field"><label for="nev">Knyt til arrangement (valgfrit)</label><select class="input" id="nev"><option value="">Intet</option>${events.filter(e=>e.date>=todayIso&&e.status!=="pending").sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<option value="${esc(e.id)}">${esc(dshort(e.date))} · ${esc(e.title)}</option>`).join("")}</select></div>
+      <div class="err" id="nerr" role="alert">${ic("alert")}<span>Skriv en overskrift og en tekst.</span></div>
+      <p class="note" id="nrc" aria-live="polite"></p>
+      <button class="pill cta" type="submit" style="justify-content:center">${ic("news")}Udgiv og send besked</button></form>
+    <div class="daypanel"><span class="sec-label">Udgivet<span class="badge">${news.length}</span></span>${news.map(n=>newsCard(n,true)).join("")||`<p class="muted">Ingen endnu.</p>`}</div></div>`;
+  bindAdminTop();
+  let nImg="";const rcv=()=>{const [k,f]=$("#nfrom").value.split("|");const r=subs.filter(s=>k==="by"||!(s.orgs||[]).length||(s.orgs||[]).includes(f));const p=r.filter(s=>s.push).length,q=r.filter(s=>s.sms&&s.phone).length;$("#nrc").innerHTML=`${ic("bell")}<span>${p+q?`Når du udgiver, får borgerne besked: <strong>${p} med push</strong> og <strong>${q} med SMS</strong>.`:"Ingen borgere har valgt at få besked endnu."}</span>`;};
+  $("#nfrom").onchange=rcv;rcv();
+  const prev=()=>{$("#nprev").innerHTML=nImg?`<img src="${nImg}" alt="Valgt billede" style="max-width:100%;max-height:220px;object-fit:cover;border-radius:16px"><div><button class="pill sm" type="button" id="nimgx" style="margin-top:8px">${ic("trash")}Fjern billede</button></div>`:"";$("#nimgb").textContent=nImg?"Skift billede":"Vælg billede";const x=$("#nimgx");if(x)x.onclick=()=>{nImg="";$("#nimg").value="";prev();};};
+  $("#nimgb").onclick=()=>$("#nimg").click();
+  $("#nimg").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{nImg=await shrinkImg(f);}catch(err){toast("Billedet kunne ikke bruges");return;}prev();};
+  $("#nf").onsubmit=async ev=>{ev.preventDefault();const t=$("#nt").value.trim(),x=$("#nx").value.trim();if(!t||!x){$("#nerr").classList.add("show");return;}
+    const [kind,from]=$("#nfrom").value.split("|");
+    const r=subs.filter(s=>kind==="by"||!(s.orgs||[]).length||(s.orgs||[]).includes(from));const ps=r.filter(s=>s.push).length,ss=r.filter(s=>s.sms&&s.phone);
+    try{await db.collection("news").add({kind,from,title:t.slice(0,90),text:x.slice(0,500),image:nImg,eventId:$("#nev").value||"",at:Date.now(),by:admin?admin.name:"Dorte"});}catch(e){toast("Kunne ikke udgives");return;}
+    for(const s of ss)await addSms(s.id,"in",`Nyhed fra ${from}: ${t}`.slice(0,160));
+    $("#nt").value="";$("#nx").value="";$("#nev").value="";nImg="";$("#nimg").value="";prev();
+    toast(`Udgivet · ${ps} push · ${ss.length} SMS`);};
+  $$("[data-del]",m).forEach(b=>b.onclick=async()=>{try{await db.doc("news/"+b.dataset.del).delete();toast("Slettet");}catch(e){}});
+  $$("[data-open]",m).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+}
+
+/* ---------- Detaljer (fælles) ---------- */
+let lastF=null;
+function openModal(html,opener){lastF=opener;$("#modal").innerHTML=html;$("#modalBg").classList.add("open");const c=$("#modal [data-close]");if(c){c.onclick=closeModal;c.focus();}}
+function closeModal(){$("#modalBg").classList.remove("open");if(lastF&&document.contains(lastF))lastF.focus();}
+$("#modalBg").onclick=e=>{if(e.target.id==="modalBg")closeModal();};
+document.addEventListener("keydown",e=>{if(!$("#modalBg").classList.contains("open"))return;if(e.key==="Escape")closeModal();if(e.key==="Tab"){const f=$$("button,input,a[href],textarea",$("#modal")).filter(x=>!x.disabled);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}});
+function openEvent(id,opener){
+  const e=evById(id);if(!e)return;const admin=ver==="admin";
+  const joined=me&&(e.participants||[]).some(x=>x.subId===me.id);
+  const p=e.participants||[];const ov=overlaps(e);
+  const maps="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(e.place+", Nørre Aaby");
+  openModal(`<div class="mh"><div style="display:grid;gap:6px">${stTag(e)}<h2 id="mTitle">${esc(e.title)}</h2></div><button class="pill sm" type="button" data-close>${ic("x")}Luk</button></div>
+    <dl class="facts"><dt>Hvornår</dt><dd>${esc(rel(e.date))} kl. ${esc(tspan(e))}</dd><dt>Hvor</dt><dd>${esc(e.place)} · <a href="${maps}" target="_blank" rel="noopener">kort</a></dd><dt>Arrangør</dt><dd>${esc(e.org)}</dd>${e.price?`<dt>Pris</dt><dd>${esc(e.price)}</dd>`:""}${e.signup?`<dt>Tilmelding</dt><dd>${esc(e.signup)}</dd>`:""}${e.maxP?`<dt>Pladser</dt><dd>Højst ${esc(e.maxP)}</dd>`:""}${e.contact?`<dt>Kontakt</dt><dd>${esc(e.contact)}</dd>`:""}${e.extra?`<dt>Godt at vide</dt><dd>${esc(e.extra)}</dd>`:""}<dt>Tilmeldt</dt><dd>${pCount(e)}${pSms(e)?` (${pSms(e)} via SMS)`:""}</dd>${admin&&ov.length?`<dt>Overlap</dt><dd>${ov.map(x=>esc(x.title+" "+tspan(x))).join(", ")}</dd>`:""}</dl>
+    ${e.approvals&&(e.status==="pending"||admin)?`<h3>Godkendelse</h3><div class="row-g">${apprHtml(e)}</div>`:""}
+    ${e.note?`<p><strong>${esc(e.note)}</strong></p>`:""}${e.desc?`<p>${esc(e.desc)}</p>`:""}
+    ${admin?`<h3>Deltagere</h3>${p.length?`<ul class="plist">${p.map(x=>`<li><span>${esc(x.name)}${x.antal>1?` + ${x.antal-1}`:""}</span><span class="tag ${x.via==="sms"?"st-pen":"st-ok"}">${x.via==="sms"?"SMS":"App"}</span></li>`).join("")}</ul>`:`<p class="muted">Ingen endnu</p>`}`:""}
+    <div class="row-g" id="mActs"></div><div id="mMsg" aria-live="polite"></div>`,opener);
+  const acts=$("#mActs");
+  if(!admin&&e.status!=="cancelled"&&e.status!=="pending"){
+    if(!me)acts.innerHTML=`<button class="pill cta" type="button" id="mLogin">${ic("user")}Log ind for at tilmelde dig</button>`;
+    else if(joined)acts.innerHTML=`<span class="tag st-ok">${ic("check")}Du deltager</span>${downloads?`<button class="pill cta" type="button" id="mIcs">${ic("down")}Læg i min kalender</button>`:""}<button class="pill" type="button" id="mLeave">${ic("x")}Afmeld</button>`;
+    else acts.innerHTML=`<button class="pill cta" type="button" id="mJoin">${ic("check")}Jeg deltager</button>`;
+  }
+  if(tts)acts.insertAdjacentHTML("beforeend",`<button class="pill" type="button" id="mRead">${ic("speak")}Læs op</button>`);
+  if(admin&&canWrite&&e.status==="pending")acts.insertAdjacentHTML("afterbegin",`<button class="pill go" type="button" id="mAppr">${ic("check")}Godkend</button>`);
+  if(admin&&canWrite&&(e.status==="ok"||e.status==="changed"))acts.insertAdjacentHTML("beforeend",`<button class="pill" type="button" id="mEdit">${ic("clock")}Redigér tid og sted</button>`);
+  if(admin&&canWrite&&(e.status==="ok"||e.status==="changed"))acts.insertAdjacentHTML("beforeend",`<button class="pill danger" type="button" id="mCancel">${ic("x")}Aflys arrangementet</button>`);
+  const on=(id,f)=>{const b=$("#"+id);if(b)b.onclick=f;};
+  on("mLogin",()=>{closeModal();loginModal(null);});
+  on("mJoin",async()=>{const np=(e.participants||[]).filter(x=>x.subId!==me.id);np.push({name:me.name,via:"app",antal:1,subId:me.id});try{await db.doc("events/"+e.id).update({participants:np});toast("Du deltager");openEvent(id,opener);}catch(err){$("#mMsg").innerHTML=`<p class="note">${ic("alert")}Det lykkedes ikke. Prøv igen.</p>`;}});
+  on("mLeave",async()=>{const np=(e.participants||[]).filter(x=>x.subId!==me.id);try{await db.doc("events/"+e.id).update({participants:np});toast("Du er afmeldt");openEvent(id,opener);}catch(err){}});
+  on("mIcs",()=>saveIcs(e));
+  on("mRead",()=>{if(tts)tts.speak(`${e.title}. ${rel(e.date)} klokken ${tspan(e)}. ${e.place}. Arrangør: ${e.org}.`).catch(()=>{});});
+  on("mAppr",async()=>{closeModal();await approve(id);});
+  on("mEdit",()=>editEvent(e));
+  on("mCancel",async()=>{try{await db.doc("events/"+id).update({status:"cancelled",note:"Aflyst af administratoren"});}catch(err){toast("Fejl");return;}
+    const n=(e.participants||[]).filter(x=>x.via==="sms"&&x.subId);for(const x of n)await addSms(x.subId,"in",`Aflyst: "${e.title}" ${dlong(e.date)}. Vi beklager.`,id);
+    toast(`Aflyst · ${n.length} SMS sendt`);closeModal();});
+}
+function editEvent(e){
+  const box=$("#mMsg");let seen="";const p5=s=>s?(s.length<5?"0"+s:s):"";
+  box.innerHTML=`<form id="eForm" novalidate style="display:grid;gap:12px;margin-top:14px;padding:14px;border-radius:16px;background:var(--glass)"><h3>Redigér tid og sted</h3>
+    <div class="field"><label for="eDate">Dato</label><input class="input" id="eDate" type="date" value="${esc(e.date)}"></div>
+    <div class="field"><label for="eStart">Starter</label><input class="input" id="eStart" type="time" value="${esc(p5(e.start))}"></div>
+    <div class="field"><label for="eEnd">Slutter (kan stå tom)</label><input class="input" id="eEnd" type="time" value="${esc(p5(e.end))}"></div>
+    <div class="field"><label for="ePlace">Sted</label><input class="input" id="ePlace" type="text" maxlength="80" value="${esc(e.place)}"></div>
+    <div id="eWarn" aria-live="polite"></div>
+    <div class="row-g"><button class="pill cta" type="submit" id="eSave">${ic("check")}<span>Tjek og gem</span></button><button class="pill" type="button" id="eNo">Fortryd</button></div></form>`;
+  const w=$("#eWarn"),sv=$("#eSave"),f=$("#eForm");
+  const err=t=>{w.innerHTML=`<p class="note">${ic("alert")}<span>${esc(t)}</span></p>`;};
+  f.addEventListener("input",()=>{seen="";w.innerHTML="";$("span",sv).textContent="Tjek og gem";});
+  $("#eNo").onclick=()=>{box.innerHTML="";const b=$("#mEdit");if(b)b.focus();};
+  f.onsubmit=async ev=>{ev.preventDefault();
+    const date=$("#eDate").value,start=$("#eStart").value,end=$("#eEnd").value,place=$("#ePlace").value.trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!start)return err("Skriv dato og starttidspunkt.");
+    if(end&&mins(end)<=mins(start))return err("Sluttidspunktet skal være efter starttidspunktet.");
+    if(!place)return err("Skriv, hvor det foregår.");
+    if(date===e.date&&start===p5(e.start)&&end===p5(e.end)&&place===e.place)return err("Du har ikke ændret noget.");
+    const c=Object.assign({},e,{date,start,end,place});const ov=overlaps(c);const key=[date,start,end,place].join("|");
+    if(ov.length&&seen!==key){seen=key;
+      w.innerHTML=`<p class="note">${ic("alert")}<span><strong>Overlap:</strong> ${ov.map(x=>esc(x.title)+" ("+esc(x.org)+", "+esc(tspan(x))+", "+esc(x.place)+")").join("; ")}. Ret tid eller sted, eller tryk "Gem alligevel".</span></p>`;
+      $("span",sv).textContent="Gem alligevel";return;}
+    sv.disabled=true;
+    const note=`Ændret af administratoren. Før: ${dlong(e.date)} kl. ${tspan(e)}, ${e.place}`;
+    try{await db.doc("events/"+e.id).update({date,start,end,place,status:"changed",note});}catch(x){sv.disabled=false;return err("Det lykkedes ikke at gemme. Prøv igen.");}
+    const n=(e.participants||[]).filter(x=>x.via==="sms"&&x.subId);
+    for(const x of n)await addSms(x.subId,"in",`Ændret: "${e.title}" er flyttet til ${dlong(date)} kl. ${tspan(c)} i ${place}.`,e.id);
+    toast(`Gemt · ${n.length} SMS sendt`);closeModal();};
+  $("#eDate").focus();f.scrollIntoView({block:"nearest"});
+}
+function icsFor(e){const d=e.date.replace(/-/g,"");const st=(e.start||"10:00").replace(":","")+"00";const en=(e.end||e.start||"11:00").replace(":","")+"00";const q=s=>String(s||"").replace(/\\/g,"\\\\").replace(/[,;]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Noerre Aaby Faellesskab//DA","BEGIN:VEVENT",`UID:${e.id}@naa`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z`,`DTSTART;TZID=Europe/Copenhagen:${d}T${st}`,`DTEND;TZID=Europe/Copenhagen:${d}T${en}`,`SUMMARY:${q(e.title)}`,`LOCATION:${q(e.place+", Nørre Aaby")}`,`DESCRIPTION:${q("Arrangør: "+e.org)}`,"BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:Påmindelse","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");}
+async function saveIcs(e){const name=(e.title.replace(/[^\wæøåÆØÅ -]/g,"").trim().replace(/\s+/g,"-")||"arrangement")+".ics";const t=icsFor(e);
+  try{await downloads.save({filename:name,data:t});toast("Kalenderfil gemt. Åbn den for at lægge den i kalenderen.");}
+  catch(err){try{await downloads.save({filename:name,data:new Blob([t],{type:"text/calendar"})});toast("Kalenderfil gemt.");}catch(e2){toast("Filen blev ikke gemt.");}}}
+
+/* ---------- BORGER: Spørg Nørre Aaby (SMS-assistent) ---------- */
+const PLACES=[
+ {n:"Dagligvarebutikken",type:"Dagligvarer",addr:"Torvet 1",lat:55.4581,lng:9.8780,hours:{man:"7-21",tir:"7-21",ons:"7-21",tor:"7-21",fre:"7-21",lør:"7-21",søn:"8-20"}},
+ {n:"Bageren",type:"Bager",addr:"Torvet 3",lat:55.4583,lng:9.8786,hours:{man:"6-17",tir:"6-17",ons:"6-17",tor:"6-17",fre:"6-17",lør:"6-14",søn:"6-13"}},
+ {n:"Frisøren på hjørnet",type:"Frisør",addr:"Stationsvej 4",lat:55.4592,lng:9.8771,hours:{man:"lukket",tir:"9-17",ons:"9-17",tor:"9-19",fre:"9-17",lør:"9-13",søn:"lukket"}},
+ {n:"Pizzeriaet",type:"Spisested",addr:"Østergade 10",lat:55.4575,lng:9.8802,hours:{man:"16-21",tir:"16-21",ons:"16-21",tor:"16-21",fre:"16-22",lør:"16-22",søn:"16-21"}},
+ {n:"Apoteksudsalget",type:"Apotek",addr:"Torvet 1 (i Dagligvarebutikken)",lat:55.4581,lng:9.8780,hours:{man:"9-17.30",tir:"9-17.30",ons:"9-17.30",tor:"9-17.30",fre:"9-17.30",lør:"9-12",søn:"lukket"}},
+ {n:"Biblioteket",type:"Bibliotek",addr:"Skolevej 2",lat:55.4560,lng:9.8760,hours:{man:"7-22 (selvbetjent)",tir:"7-22 (selvbetjent)",ons:"7-22 (selvbetjent)",tor:"7-22 (selvbetjent)",fre:"7-22 (selvbetjent)",lør:"7-22 (selvbetjent)",søn:"7-22 (selvbetjent)"}},
+ {n:"Hallen",type:"Idrætshal",addr:"Idrætsvej 1",lat:55.4548,lng:9.8735,hours:{man:"8-22",tir:"8-22",ons:"8-22",tor:"8-22",fre:"8-22",lør:"8-18",søn:"8-18"}},
+ {n:"Stationen (kulturhus)",type:"Kulturhus",addr:"Stationsvej 1",lat:55.4596,lng:9.8766,hours:{man:"lukket",tir:"lukket",ons:"14-17",tor:"14-17",fre:"lukket",lør:"10-13",søn:"lukket"}},
+ {n:"Togstationen",type:"Tog",addr:"Stationsvej",lat:55.4597,lng:9.8763,hours:{}},
+ {n:"Nørre Aaby Kirke",type:"Kirke",addr:"Kirkevej 1",lat:55.4570,lng:9.8850,hours:{søn:"gudstjeneste kl. 10"}}
+];
+const findPlace=q=>{q=String(q||"").toLowerCase();return PLACES.find(p=>p.n.toLowerCase().includes(q)||q.includes(p.n.toLowerCase().split(" ")[0]))||PLACES.find(p=>p.type.toLowerCase().includes(q));};
+const kmBetween=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+function fakeWeather(dateIso){const d=toD(dateIso);const s=(d.getDate()*7+d.getMonth()*13)%10;const kinds=["sol og enkelte skyer","overskyet","let regn","regnbyger","blæsende og gråt","klart vejr","tåge om morgenen, senere sol","overskyet med lidt regn","diset","sol"];const base=[3,4,6,8,12,16,18,18,14,10,6,4][d.getMonth()];return {dato:dlong(dateIso),vejr:kinds[s],temperatur_min:base-3+(s%3),temperatur_max:base+2+(s%4),vind:["svag","let","frisk"][s%3],kilde:"simuleret i prototypen (i den rigtige løsning: DMI)"};}
+const spg={thread:[],chat:[]};let sBusy=false;
+function spgSay(dir,text){spg.thread.push({dir,text});const th=$("#sth");if(th){th.innerHTML=threadHtml(spg.thread);th.scrollTop=th.scrollHeight;}}
+/* Indholdsfilter: stopper upassende eller krænkende arrangementer, før de sendes til godkendelse */
+const BLOCK=[/n[øo]gen/i,/\bsex/i,/porno/i,/erotisk/i,/strip/i,/kneppe|knepper|knald/i,/overgreb/i,/pædofil/i,/voldtægt/i,/\bnazi/i,/hader?\s+(muslimer|jøder|indvandrere|homo)/i,/sprut|druk(?!ne)/i,/hash|kokain|stoffer/i,/v[åa]ben/i,/sl[åa]skamp/i,/\bluder|\bfisse|\bpik\b|\bk[uo]sse/i];
+function moderate(...parts){const t=parts.filter(Boolean).join(" ");const hit=BLOCK.find(r=>r.test(t));return hit?{ok:false}:{ok:true};}
+const OPRET_HUSK="Skriv det hele i én SMS, så er du hurtigt færdig:\nHvad: (fx Julebanko)\nHvornår: (fx lør 5/12 kl. 14-16)\nHvor: (fx Hallen)\nPris: (fx 20 kr. eller gratis)\nTilmelding: (ja eller nej)\nMad og drikke: (hvis der er noget)";
+function spgPrompt(){return `Du er "Nørre Aaby-hjælperen", en digital assistent på SMS for alle borgere i Nørre Aaby (ca. 3.200 indbyggere). Mange er ældre.
+I dag er det ${dlong(todayIso)} ${TODAY.getFullYear()} (${todayIso}).
+SPROG: Skriv som en venlig nabo, almindeligt hverdagsdansk, "hr. og fru Danmark". Du-form. Højst 2 korte sætninger, kun det nødvendige (undtagen huskelisten og resuméet). Ingen punktopstillinger, ingen emojis, ingen markdown, ingen fagord. Sig "i morgen", "på lørdag", "kl. 14". Giv højst 2 valg ad gangen.
+ÆRLIGHED: Svar KUN ud fra værktøjernes data. Find aldrig på tider, steder eller arrangementer. Hvis du ikke ved det, så sig det kort og foreslå, hvor man kan spørge.
+Hvis det er første besked i samtalen, så start med at sige, at du er en computer, der hjælper med spørgsmål om byen.
+SVAR DIREKTE: Giv svaret i selve beskeden. Send ALDRIG links eller webadresser. Ved rute: nævn afstand, tid og de vigtigste sving med vejnavne.
+AFSENDER: ${me?`${me.name}, medlem af ${(me.orgs||[]).join(", ")||"ingen forening"}`:"ukendt nummer (ikke tilmeldt)"}.
+OPRET ARRANGEMENT (målet er HØJST 3 beskeder fra afsenderen):
+1) Når nogen vil oprette et arrangement og ikke allerede har givet alle oplysninger, så send PRÆCIS denne huskeliste i ÉN SMS (udfyld eksemplet, intet andet):
+"${OPRET_HUSK}"
+2) Når de svarer, så træk ALT ud af beskeden. Mangler der noget af det PÅKRÆVEDE (hvad, dato, start- og sluttid, sted, pris, tilmelding ja/nej), så spørg om ALT det manglende i ÉN kort SMS, fx "Tak! Jeg mangler kun sluttid og pris." Spørg ALDRIG om noget, der allerede står. Gæt aldrig dato eller tid.
+3) Kør tjek_overlap. Send så et kort resumé på få linjer (Hvad, Hvornår, Hvor, Pris, Tilmelding, evt. Mad og drikke) og skriv "Svar JA, så sender jeg det til godkendelse." Nævn et overlap i én sætning.
+4) Ved JA: kør opret_arrangement og fortæl kort, hvem der skal godkende, og at de får en SMS.
+Du finder SELV målgruppe og en kort beskrivelse ud fra oplysningerne. Kontaktperson er afsenderen. Foreningen er afsenderens, og har de flere, så spørg i samme SMS som det manglende. Mad og drikke, antal pladser og "andet" er frivilligt: spørg ikke om det, men tag det med, hvis de skriver det.
+Steder: ${STEDER.map(x=>x.id).join(", ")}. Er afsenderen ikke medlem af en forening, så forklar venligt, at kun foreninger kan oprette arrangementer.
+RET ARRANGEMENT: Afsenderen kan flytte tid, dato, sted eller pris på sit eget arrangement med ret_arrangement. Bekræft ændringen kort.
+TILMELDING: Borgere kan tilmelde sig med tilmeld_arrangement, fx "skriv mig og min kone på julebanko". Spørg kun om antal personer, hvis det er uklart. Bekræft med dag, tid, sted og pris i én SMS. Arrangøren kan se, hvem der er tilmeldt, med tilmeldte.
+INDHOLD: Kalenderen er for hele byen, også børn. Opret ALDRIG arrangementer med seksuelt indhold, nøgenhed, vold, våben, stoffer, druk, had, chikane eller beskyldninger mod navngivne personer, og heller ikke noget, der ligner en joke eller er tydeligt falsk. Svar i så fald venligt og kort, at det ikke kan komme i kalenderen, uden at gentage indholdet. Steder: ${STEDER.map(x=>x.id).join(", ")}. Kør tjek_overlap; ved overlap nævn det kort. Send et kort resumé og "Svar JA for at sende til godkendelse." Ved ja: kør opret_arrangement og fortæl, hvem der skal godkende (venter_paa), og at afsenderen får en SMS, når de har svaret. Er afsenderen ikke medlem af en forening, så forklar venligt, at kun foreninger kan oprette arrangementer.
+SØG: Når nogen spørger om arrangementer, så brug find_begivenheder med de filtre, der passer: målgruppe, sted, gratis, ugedag/weekend, tidspunkt på dagen og søgeord. Er spørgsmålet bredt, så spørg kort om én ting, der kan indsnævre det.
+VÆRKTØJER: find_begivenheder (kalenderen), tjek_overlap, opret_arrangement, ret_arrangement, tilmeld_arrangement, tilmeldte,, aabningstider, find_steder (butikker og virksomheder), vejr, rute.`;}
+const findEv=(q,dato,filter)=>{const t=String(q||"").toLowerCase();return events.filter(e=>e.date>=todayIso&&(!dato||e.date===dato)&&(!filter||filter(e))&&(!t||e.title.toLowerCase().includes(t)||t.includes(e.title.toLowerCase())||(e.title.toLowerCase().split(/\s+/).some(w=>w.length>3&&t.includes(w))))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));};
+const SPG_TOOLS=[
+ {name:"tilmeld_arrangement",description:"Tilmelder afsenderen (og evt. flere personer) til et arrangement.",inputSchema:{type:"object",properties:{titel:{type:"string"},dato:{type:"string",description:"YYYY-MM-DD hvis kendt"},antal:{type:"number",description:"Antal personer i alt, standard 1"}},required:["titel"]},
+  execute:async a=>{if(!me)return {fejl:"Afsenderen er ikke tilmeldt systemet endnu."};
+   const l=findEv(a.titel,a.dato,e=>e.status==="ok"||e.status==="changed");if(!l.length)return {fejl:"Fandt ikke arrangementet"};if(l.length>1&&!a.dato)return {flere:l.slice(0,3).map(e=>({titel:e.title,dag:dlong(e.date)})),fejl:"Spørg hvilken dag"};
+   const e=l[0];const n=Math.max(1,Math.min(10,+a.antal||1));const taken=pCount(e)-((e.participants||[]).find(x=>x.subId===me.id)||{antal:0}).antal;
+   if(e.maxP&&taken+n>e.maxP)return {fejl:`Der er kun ${Math.max(0,e.maxP-taken)} pladser tilbage`};
+   const p=(e.participants||[]).filter(x=>x.subId!==me.id);p.push({name:me.name,via:"sms",antal:n,subId:me.id});await db.doc("events/"+e.id).update({participants:p});
+   return {ok:true,titel:e.title,dag:dlong(e.date),tid:tspan(e),sted:e.place,pris:e.price||"ikke oplyst",antal:n,ekstra:e.extra||""};}},
+ {name:"tilmeldte",description:"Viser hvem der er tilmeldt et arrangement, som afsenderen selv har oprettet.",inputSchema:{type:"object",properties:{titel:{type:"string"},dato:{type:"string"}},required:["titel"]},
+  execute:a=>{if(!me)return {fejl:"Ukendt afsender"};const l=findEv(a.titel,a.dato,e=>e.creatorId===me.id);if(!l.length)return {fejl:"Fandt ikke et arrangement, som afsenderen har oprettet"};const e=l[0];
+   return {titel:e.title,dag:dlong(e.date),i_alt:pCount(e),tilmeldte:(e.participants||[]).map(x=>x.name+(x.antal>1?` (+${x.antal-1})`:""))};}},
+ {name:"ret_arrangement",description:"Ændrer dato, tid, sted eller pris på et arrangement, som afsenderen selv har oprettet.",inputSchema:{type:"object",properties:{titel:{type:"string"},dato:{type:"string",description:"Nuværende dato YYYY-MM-DD hvis kendt"},ny_dato:{type:"string"},ny_start:{type:"string"},ny_slut:{type:"string"},nyt_sted:{type:"string"},ny_pris:{type:"string"}},required:["titel"]},
+  execute:async a=>{if(!me)return {fejl:"Ukendt afsender"};const l=findEv(a.titel,a.dato,e=>e.creatorId===me.id&&e.status!=="cancelled");if(!l.length)return {fejl:"Fandt ikke et arrangement, som afsenderen har oprettet"};const e=l[0];
+   const st=a.nyt_sted?findSted(a.nyt_sted):null;const u={};if(a.ny_dato)u.date=a.ny_dato;if(a.ny_start)u.start=String(a.ny_start).padStart(5,"0");if(a.ny_slut)u.end=String(a.ny_slut).padStart(5,"0");if(a.nyt_sted)u.place=st?st.id:a.nyt_sted;if(a.ny_pris)u.price=a.ny_pris;
+   if(!Object.keys(u).length)return {fejl:"Spørg hvad der skal ændres"};
+   const c=Object.assign({},e,u);if(c.end&&mins(c.end)<=mins(c.start))return {fejl:"Sluttiden skal være efter starttiden"};
+   if(e.status!=="pending"){u.status="changed";u.note=`Ændret. Før: ${dlong(e.date)} kl. ${tspan(e)}, ${e.place}`;}
+   await db.doc("events/"+e.id).update(u);
+   const n=(e.participants||[]).filter(x=>x.subId&&x.subId!==me.id);for(const x of n)await addSms(x.subId,"in",`Ændret: "${e.title}" er nu ${dlong(c.date)} kl. ${tspan(c)}, ${c.place}.`,e.id);
+   const ap=e.approvals||{};for(const k of ["formand","sted"]){const x=ap[k];if(x&&x.ph&&x.ph!==me.phone)await addSms("p"+x.ph,"in",`Til orientering: "${e.title}" er ændret til ${dlong(c.date)} kl. ${tspan(c)}, ${c.place}.`,e.id);}
+   return {ok:true,titel:e.title,nu:`${dlong(c.date)} kl. ${tspan(c)}, ${c.place}`,overlap:overlaps(c).map(x=>x.title),besked_sendt_til:n.length+" tilmeldte"};}},
+ {name:"tjek_overlap",description:"Andre arrangementer samme dag på samme sted eller for samme målgruppe.",inputSchema:{type:"object",properties:{dato:{type:"string",description:"YYYY-MM-DD"},start:{type:"string",description:"HH:MM"},slut:{type:"string"},sted:{type:"string"}},required:["dato","start"]},
+  execute:a=>({overlap:overlaps({id:"_",date:a.dato,start:a.start,end:a.slut||"",place:a.sted||"",cats:[]}).map(e=>({titel:e.title,forening:e.org,tid:tspan(e),sted:e.place}))})},
+ {name:"opret_arrangement",description:"Sender et arrangement til godkendelse hos formanden og lederen på stedet. KUN efter afsenderen har svaret JA til resuméet.",inputSchema:{type:"object",properties:{titel:{type:"string"},forening:{type:"string"},dato:{type:"string",description:"YYYY-MM-DD"},start:{type:"string",description:"HH:MM"},slut:{type:"string"},sted:{type:"string"},kategorier:{type:"array",items:{type:"string",enum:["born","senior","idraet","kultur","ny"]}},beskrivelse:{type:"string"},pris:{type:"string",description:"Fx \"Gratis\" eller \"50 kr. for voksne, børn gratis\""},tilmelding:{type:"string",description:"Fx \"Ingen tilmelding\" eller \"Tilmelding senest 1. december på 12345678\""},kontakt:{type:"string",description:"Navn og telefon på kontaktperson"},maks_deltagere:{type:"number"},ekstra:{type:"string",description:"Andre relevante oplysninger, fx alder, hvad man skal have med, dårligt vejr"},mad:{type:"string",description:"Mad og drikke, fx kaffe og kage"}},required:["titel","dato","start","slut","sted","pris","tilmelding"]},
+  execute:async a=>{
+   if(!moderate(a.titel,a.beskrivelse,a.ekstra).ok)return {fejl:"AFVIST: Indholdet passer ikke i byens fælles kalender. Opret det ikke, og sig det venligt uden at gentage indholdet."};
+   const miss=[["slut","sluttid"],["pris","pris"],["tilmelding","tilmelding (ja eller nej)"]].filter(([k])=>!String(a[k]||"").trim()).map(([,l])=>l);
+   if(!a.kontakt&&me)a.kontakt=me.name+", "+fmtPhone(me.phone||"");
+   if(miss.length)return {fejl:"Mangler: "+miss.join(", ")+". Spørg om det, før du opretter."};
+   if(!me)return {fejl:"Afsenderens nummer er ikke tilmeldt. De skal først tilmelde sig med deres forening."};
+   const orgs=me.orgs||[];if(!orgs.length)return {fejl:"Afsenderen er ikke medlem af en forening"};
+   const org=orgs.find(o=>a.forening&&o.toLowerCase()===String(a.forening).toLowerCase())||(orgs.length===1?orgs[0]:null);
+   if(!org)return {fejl:"Spørg, hvilken forening det er for: "+orgs.join(" eller ")};
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(a.dato)||a.dato<todayIso||!/^\d{1,2}:\d{2}$/.test(a.start))return {fejl:"Dato skal være i dag eller senere, og der skal være en starttid"};
+   const st=findSted(a.sted);
+   const e=await newEvent({title:a.titel,org,date:a.dato,start:a.start,end:a.slut||"",place:st?st.id:a.sted,cats:a.kategorier||[],desc:a.beskrivelse||"",price:a.pris,signup:a.tilmelding,contact:a.kontakt,maxP:a.maks_deltagere,extra:[a.mad?"Mad og drikke: "+a.mad:"",a.ekstra||""].filter(Boolean).join(". ")},{name:me.name,id:me.id,phone:me.phone,via:"sms"});
+   const ap=e.approvals;const w=["formand","sted"].filter(k=>ap[k]&&!ap[k].svar).map(k=>`${lc1(ap[k].rolle)} (${ap[k].n})`);
+   return {ok:true,forening:org,venter_paa:w.length?w:"ingen, det er allerede godkendt og ligger i kalenderen"};}},
+ {name:"find_begivenheder",description:"Finder godkendte arrangementer i Nørre Aaby-kalenderen. Brug filtrene til at gøre svaret præcist.",inputSchema:{type:"object",properties:{fra:{type:"string",description:"YYYY-MM-DD"},til:{type:"string",description:"YYYY-MM-DD"},maalgruppe:{type:"string",enum:["born","senior","idraet","kultur","ny"],description:"born=børn og familie, senior=seniorer, idraet=idræt og motion, kultur, ny=ny i byen"},sted:{type:"string"},forening:{type:"string"},gratis:{type:"boolean",description:"true = kun gratis arrangementer"},dage:{type:"string",enum:["alle","hverdage","weekend"]},tidspunkt:{type:"string",enum:["alle","formiddag","eftermiddag","aften"]},soegeord:{type:"string"}},required:["fra","til"]},
+  execute:a=>{const q=String(a.soegeord||"").toLowerCase(),pl=String(a.sted||"").toLowerCase(),fo=String(a.forening||"").toLowerCase();
+   const free=e=>!e.price||/gratis|^0|ingen/i.test(e.price);
+   const res=events.filter(e=>e.status!=="pending"&&e.date>=a.fra&&e.date<=a.til
+    &&(!a.maalgruppe||(e.cats||[]).includes(a.maalgruppe))
+    &&(!pl||(e.place||"").toLowerCase().includes(pl))
+    &&(!fo||(e.org||"").toLowerCase().includes(fo))
+    &&(!a.gratis||free(e))
+    &&(!a.dage||a.dage==="alle"||((d=>a.dage==="weekend"?(d===0||d===6):(d>0&&d<6))(toD(e.date).getDay())))
+    &&(!a.tidspunkt||a.tidspunkt==="alle"||(h=>a.tidspunkt==="formiddag"?h<12:a.tidspunkt==="eftermiddag"?(h>=12&&h<17):h>=17)(mins(e.start)/60))
+    &&(!q||(e.title+" "+e.org+" "+(e.desc||"")+" "+(e.extra||"")+" "+(e.cats||[]).map(catL).join(" ")).toLowerCase().includes(q)))
+   .sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
+   return {antal:res.length,arrangementer:res.slice(0,6).map(e=>({titel:e.title,dag:dlong(e.date),tid:tspan(e),sted:e.place,arrangoer:e.org,pris:e.price||"ikke oplyst",tilmelding:e.signup||"ikke oplyst",kontakt:e.contact||"",ekstra:e.extra||"",maalgruppe:(e.cats||[]).map(catL).join(", "),status:e.status==="cancelled"?"aflyst":e.status==="changed"?"ændret tid":"bekræftet"}))};}},
+ {name:"aabningstider",description:"Åbningstider for et sted i Nørre Aaby på en bestemt dag.",inputSchema:{type:"object",properties:{sted:{type:"string"},dato:{type:"string",description:"YYYY-MM-DD"}},required:["sted"]},
+  execute:a=>{const p=findPlace(a.sted);if(!p)return {fejl:"Stedet findes ikke i listen"};const d=a.dato?toD(a.dato):TODAY;const wd=WD[d.getDay()];return {sted:p.n,adresse:p.addr,dag:dlong(iso(d)),aabent:p.hours[wd]||"ingen oplysninger",note:"Eksempeldata i prototypen"};}},
+ {name:"find_steder",description:"Finder butikker, spisesteder og andre steder i Nørre Aaby ud fra type eller navn.",inputSchema:{type:"object",properties:{type:{type:"string"}},required:["type"]},
+  execute:a=>{const q=String(a.type||"").toLowerCase();const r=PLACES.filter(p=>(p.type+" "+p.n).toLowerCase().includes(q));return {steder:(r.length?r:PLACES).map(p=>({navn:p.n,type:p.type,adresse:p.addr})),note:r.length?"":"Intet direkte match, her er alle steder"};}},
+ {name:"vejr",description:"Vejrudsigt for Nørre Aaby på en dato.",inputSchema:{type:"object",properties:{dato:{type:"string",description:"YYYY-MM-DD"}},required:["dato"]},execute:a=>fakeWeather(a.dato)},
+ {name:"rute",description:"Rutevejledning mellem to steder i Nørre Aaby.",inputSchema:{type:"object",properties:{fra:{type:"string"},til:{type:"string"},transport:{type:"string",enum:["gang","cykel","bil"]}},required:["fra","til"]},
+  execute:a=>{const f=findPlace(a.fra),t=findPlace(a.til);if(!f||!t)return {fejl:"Jeg kender ikke et af stederne"};const km=kmBetween(f,t)*1.3;const sp={gang:5,cykel:15,bil:35}[a.transport||"gang"];const mode={gang:"walking",cykel:"bicycling",bil:"driving"}[a.transport||"gang"];
+   const dy=t.lat-f.lat,dx=(t.lng-f.lng)*0.57,ret=Math.abs(dy)>Math.abs(dx)?(dy>0?"nord":"syd"):(dx>0?"øst":"vest");const vej=x=>String(x.addr||"").replace(/\s*\d.*$/,"");
+   return {fra:f.n,til:t.n,afstand_km:Math.round(km*10)/10,minutter:Math.max(2,Math.round(km/sp*60)),vejvisning:[`Start ved ${f.n} på ${vej(f)}`,`Følg vejen mod ${ret}`,`${t.n} ligger på ${vej(t)}`],note:"Eksempel. I den rigtige løsning kommer vejvisningen fra Google Routes API."};}}
+];
+const SPG_MAX=20;let spgCount=0;
+async function spgSend(text){
+  if(sBusy)return;spgSay("out",text);
+  if(spgCount>=SPG_MAX){if(spgCount++===SPG_MAX)spgSay("in","Du har brugt dagens "+SPG_MAX+" spørgsmål. Skriv gerne igen i morgen.");return;}
+  spgCount++;sample=sample||await use("sample");
+  if(!sample){spgSay("sys","Assistenten virker kun, når siden er åbnet i Claude.");return;}
+  spg.chat.push({role:"user",content:text});sBusy=true;
+  const th=$("#sth");const ty=document.createElement("li");ty.className="typing";ty.setAttribute("aria-hidden","true");ty.innerHTML="<i></i><i></i><i></i>";if(th){th.appendChild(ty);th.scrollTop=th.scrollHeight;}
+  try{const t0=Date.now();const r=await sample(spg.chat.map((x,i)=>i?x:{role:"user",content:spgPrompt()+"\n\nSMS:\n"+x.content}),{cache:false,modelTier:"default",tools:SPG_TOOLS});
+    let o=(r.text||"").replace(/\*\*|__|#+ /g,"").replace(/^\s*[-•]\s*/gm,"").trim()||"Prøv at skrive igen.";if(o.length>520)o=o.slice(0,510).replace(/\s\S*$/,"")+" …";
+    spg.chat.push({role:"assistant",content:o});const w=1600-(Date.now()-t0);if(w>0)await new Promise(r2=>setTimeout(r2,w));ty.remove();spgSay("in",o);}
+  catch(e){spg.chat.pop();ty.remove();spgSay("sys",e&&e.code==="rate_limited"?"Travlt. Prøv igen om lidt.":"Ikke sendt. Prøv igen.");}
+  finally{sBusy=false;}
+}
+function bSpoerg(m){
+  m.innerHTML=`<div class="top"><div><div class="crumbs">Spørg om byen, eller opret et arrangement</div><h1>Beskeder</h1></div></div>
+   <div class="two"><div class="phone" role="region" aria-label="Samtale med Nørre Aaby-hjælperen"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">NA</span><strong>Nørre Aaby-hjælperen</strong><small>Tekstbesked · SMS</small></div>
+     <ol class="thread" id="sth" aria-label="Samtale" aria-live="polite">${spg.thread.length?threadHtml(spg.thread):`<li class="stamp">Skriv et spørgsmål om byen, eller skriv "opret", hvis du vil lave et arrangement.</li>`}</ol>
+     <form class="p-input" id="sf"><label class="sr-only" for="sin">Skriv til hjælperen</label><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><textarea id="sin" rows="1" placeholder="Tekstbesked"></textarea><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div></div>
+   <div class="card" style="display:grid;gap:12px;align-content:start"><h2 style="font-size:1.3rem">Prøv at spørge om</h2>
+     <div class="chips">${["Jeg vil gerne oprette et arrangement","Skriv mig og min kone på julebanko","Sker der noget i weekenden?","Hvornår lukker bageren i dag?","Skal jeg have paraply med i morgen?","Hvordan går jeg fra stationen til hallen?","Er der en frisør i byen?"].map(t=>`<button class="chip" type="button" data-q="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+     <div class="note" style="display:grid;gap:4px;white-space:pre-line"><strong>Huskeliste til nyt arrangement</strong><span>Hvad · Hvornår (dato og tid fra–til) · Hvor · Pris · Tilmelding ja/nej · evt. Mad og drikke</span><button class="pill sm" type="button" id="sTpl" style="justify-self:start;margin-top:6px">Indsæt huskelisten i beskeden</button></div>
+     <p class="muted">Medlemmer af en forening kan oprette arrangementer med en SMS. Formanden og lederen på stedet får en SMS og skal begge svare JA. Hjælperen svarer ud fra kalenderen, en liste over steder i byen, vejret og kortet. Åbningstider, butikker og vejr er eksempeldata i prototypen.</p>
+     ${spg.thread.length?`<button class="pill sm" type="button" id="sReset" style="justify-self:start">${ic("x")}Ny samtale</button>`:""}</div></div>`;
+  const th=$("#sth");th.scrollTop=th.scrollHeight;
+  $$("[data-q]",m).forEach(b=>b.onclick=()=>spgSend(b.dataset.q));
+  $("#sf").onsubmit=e=>{e.preventDefault();const v=$("#sin").value.trim();if(!v)return;$("#sin").value="";spgSend(v);};
+  $("#sin").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#sf").requestSubmit();}});
+  const r=$("#sReset");if(r)r.onclick=()=>{spg.thread=[];spg.chat=[];bSpoerg(m);};
+  const tp=$("#sTpl");if(tp)tp.onclick=()=>{const ta=$("#sin");ta.value="Hvad: \nHvornår: \nHvor: \nPris: \nTilmelding: \nMad og drikke: ";ta.rows=6;ta.focus();ta.setSelectionRange(6,6);};
+}
+
+/* ---------- ADMIN ---------- */
+function adminLogin(m){
+  m.innerHTML=`<div class="top"><div><div class="crumbs">Administrator</div><h1>Log ind som administrator</h1></div></div>
+    <div class="card" style="display:grid;gap:14px;max-width:620px">
+      <p>Administratoren godkender arrangementer og ser tilmeldte borgere. Indtil foreningerne har ansat en koordinator, er Dorte, formand for Borgerforeningen, administrator.</p>
+      <button class="pill cta" type="button" id="aIn" style="justify-self:start">${ic("sms")}Log ind med SMS-kode</button></div>`;
+  $("#aIn").onclick=()=>loginModal($("#aIn"),"admin");
+}
+function adminTop(title,crumb){return `<div class="top"><div><div class="crumbs">Administrator / ${crumb}</div><h1>${title}</h1></div><div class="admin-banner"><span class="av" aria-hidden="true">D</span><span>${esc(admin?admin.name:"Dorte")} (midlertidig)</span><button class="pill sm danger" type="button" id="aOut">${ic("logout")}Log ud</button></div></div>`;}
+function bindAdminTop(){const o=$("#aOut");if(o)o.onclick=()=>{adminIn=false;admin=null;go("oversigt",true);};}
+function aOversigt(m){
+  if(!loaded){m.innerHTML=adminTop("Oversigt","Oversigt")+`<div class="state">${esc(loadErr||"Henter …")}</div>`;bindAdminTop();return;}
+  const endWeek=addDays(TODAY,(7-TODAY.getDay())%7);
+  const up=events.filter(e=>e.date>=todayIso).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const pend=events.filter(e=>e.status==="pending").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const ovN=pend.filter(e=>overlaps(e).length).length;
+  const act=up.filter(e=>e.status!=="cancelled"&&e.status!=="pending");const tot=act.reduce((s,e)=>s+pCount(e),0),sms=act.reduce((s,e)=>s+pSms(e),0);
+  const smsSubs=subs.filter(s=>s.sms).length,pushSubs=subs.filter(s=>s.push).length;
+  m.innerHTML=adminTop("Oversigt","Oversigt")+`
+   <div class="kpis">
+    <div class="kpi ${pend.length?"alert":""}"><span class="v">${pend.length}</span><span class="l">Til godkendelse</span><span class="d">${ovN?`${ovN} med overlap`:"Ingen overlap"}</span></div>
+    <div class="kpi"><span class="v">${act.filter(e=>toD(e.date)<=endWeek).length}</span><span class="l">Denne uge</span><span class="d">til og med ${esc(dshort(iso(endWeek)))}</span></div>
+    <div class="kpi"><span class="v">${tot}</span><span class="l">Tilmeldte</span><span class="d">${sms} via SMS · ${tot-sms} via app</span></div>
+    <div class="kpi"><span class="v">${subs.length}</span><span class="l">Borgere</span><span class="d">${smsSubs} SMS · ${pushSubs} push</span></div>
+   </div>
+   <section class="section ${pend.length?"hot":""}" aria-labelledby="pT"><span class="sec-label" id="pT">Til godkendelse<span class="badge">${pend.length}</span></span>
+    ${pend.length?`<div class="thead" aria-hidden="true"><span>Arrangement</span><span>Hvornår</span><span>Sted</span><span>Tilmeldt</span><span style="text-align:right">Handling</span></div>`+pend.map(trow).join(""):`<p class="muted" style="padding:8px">Intet venter.</p>`}</section>
+   <section class="section" aria-labelledby="uT"><span class="sec-label" id="uT">Kommende<span class="badge">${act.length}</span></span>${fbarHtml(up)}<div id="upList"></div></section>`;
+  bindAdminTop();bindRows(m);bindUpFilters(m,up);
+}
+const pl1=e=>(e.place||"").split(",")[0].trim();
+let upF={q:"",st:"all",pl:"all",mo:"all",n:15};
+function fbarHtml(up){
+  const mos=[...new Set(up.map(e=>e.date.slice(0,7)))].sort();
+  return `<div class="fbar" role="group" aria-label="Vælg måned">${[["all","Alle"]].concat(mos.map(k=>[k,cap(MOL[+k.slice(5)-1])])).map(s=>`<button class="pill" type="button" data-mo="${s[0]}" aria-pressed="${upF.mo===s[0]}">${s[1]}</button>`).join("")}</div>`;
+}
+function drawUp(m,up){
+  const f=upF,q=f.q.trim().toLowerCase();
+  const l=up.filter(e=>e.status!=="pending"&&(f.st==="all"||e.status===f.st)&&(f.pl==="all"||pl1(e)===f.pl)&&(f.mo==="all"||e.date.slice(0,7)===f.mo)&&(!q||(e.title+" "+e.org+" "+e.place).toLowerCase().includes(q)));
+  $("#upList",m).innerHTML=`<div class="thead" aria-hidden="true"><span>Arrangement</span><span>Hvornår</span><span>Sted</span><span>Tilmeldt</span><span style="text-align:right">Status</span></div>`+(l.length?l.slice(0,f.n).map(trow).join(""):`<p class="muted" style="padding:14px 8px">Ingen arrangementer matcher. Prøv at nulstille filtrene.</p>`)+(l.length>f.n?`<div style="padding:14px;text-align:center"><button class="pill dark" type="button" id="fmore">Vis flere (${l.length-f.n})</button></div>`:"");
+  bindRows(m);const b=$("#fmore",m);if(b)b.onclick=()=>{f.n+=15;drawUp(m,up);};
+}
+function bindUpFilters(m,up){
+  const rd=()=>{upF.n=15;drawUp(m,up);};
+  $$("[data-mo]",m).forEach(b=>b.onclick=()=>{upF.mo=b.dataset.mo;$$("[data-mo]",m).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rd();});
+  drawUp(m,up);
+}
+function trow(e){const ov=e.status==="pending"?overlaps(e):[];
+  const acts=e.status==="pending"?(canWrite?`<button class="pill go sm" type="button" data-appr="${esc(e.id)}" title="Godkend uden at vente på svar">${ic("check")}Godkend nu</button><button class="pill no sm" type="button" data-rej="${esc(e.id)}">${ic("x")}Afvis</button>`:stTag(e)):`${stTag(e)}<button class="pill dark sm" type="button" data-open="${esc(e.id)}">Detaljer<span class="sr-only"> om ${esc(e.title)}</span></button>`;
+  return `<div class="trow ${e.status==="cancelled"?"can":""}"><div><div class="t">${esc(e.title)}</div><div class="s">${esc(e.org)}${e.createdVia==="sms"?" · via SMS":""}${e.creator?" · oprettet af "+esc(e.creator):""}</div>${e.status==="pending"&&e.approvals?`<div class="row-g" style="margin-top:6px">${apprHtml(e)}</div>`:""}${ov.length?`<span class="warn">${ic("alert")}Overlap: ${esc(ov[0].title)} ${esc(tspan(ov[0]))}</span>`:""}${e.note?`<div class="s">${esc(e.note)}</div>`:""}</div>
+   <div class="num"><strong>${esc(cap(dshort(e.date)))}</strong><div>${esc(tspan(e))}</div></div><div>${esc(e.place)}</div>
+   <div class="num"><strong>${pCount(e)}</strong>${pSms(e)?` <span class="s">(${pSms(e)} SMS)</span>`:""}</div><div class="acts">${acts}</div><div class="reject" id="rj-${esc(e.id)}" hidden></div></div>`;}
+function bindRows(sc){
+  $$("[data-appr]",sc).forEach(b=>b.onclick=()=>{b.disabled=true;approve(b.dataset.appr);});
+  $$("[data-rej]",sc).forEach(b=>b.onclick=()=>rejectForm(b.dataset.rej));
+  $$("[data-open]",sc).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+}
+async function approve(id,e0){
+  const e=e0||evById(id);if(!e)return;
+  try{await db.doc("events/"+id).update({status:"ok",approvedAt:Date.now()});}catch(err){toast("Fejl. Prøv igen.");return;}
+  const smsTo=subs.filter(s=>s.sms&&s.phone&&matches(s,e)&&s.id!==e.creatorId);
+  for(const s of smsTo)await addSms(s.id,"in",`Nørre Aaby: ${e.org} holder "${e.title}" ${dlong(e.date)} kl. ${tspan(e)}, ${e.place}.${e.price?`\nPris: ${e.price}.`:""}${e.extra?`\n${e.extra}.`:""}\nSvar DELTAGER eller NEJ.`,id);
+  const pushN=subs.filter(s=>s.push&&matches(s,e)).length;
+  if(lise.mine.has(id))liseSms("in",`Godkendt: "${e.title}" ${dlong(e.date)} ligger nu i kalenderen.`);
+  if(e.creatorId)await addSms(e.creatorId,"in",`Godkendt: "${e.title}" ${dlong(e.date)} kl. ${tspan(e)} ligger nu i kalenderen.`,id);
+  toast(`Godkendt · ${smsTo.length} SMS · ${pushN} push${lise.mine.has(id)?" · SMS til Dorte":""}`);
+}
+function rejectForm(id){const box=$("#rj-"+id);box.hidden=false;const ev0=evById(id);
+  const WHY=["Hallen er optaget. Kan I tage en anden dag?","Det overlapper med et andet arrangement.","Vi mangler nogle oplysninger. Kan du sende dem?","Kan I vælge et andet sted?"];
+  box.innerHTML=`<h4>Afvis "${esc(ev0?ev0.title:"arrangementet")}"</h4>
+    <div><div class="hint" style="margin-bottom:8px">Vælg en hurtig begrundelse, eller skriv selv:</div><div class="why">${WHY.map((w,i)=>`<button class="pill sm" type="button" data-why="${i}" aria-pressed="false">${esc(w)}</button>`).join("")}</div></div>
+    <label for="rr">Besked til arrangøren<span class="hint">Sendes som SMS, så hold den kort og venlig.</span><textarea class="input" id="rr" rows="3" maxlength="200" placeholder="Skriv en begrundelse…"></textarea></label>
+    <div class="bar"><button class="pill no" type="button" id="rs">${ic("sms")}Send afvisning</button><button class="pill" type="button" id="rc">Fortryd</button></div>`;
+  const ta=$("#rr"),chips=$$("[data-why]",box);
+  chips.forEach(c=>c.onclick=()=>{ta.value=WHY[+c.dataset.why];chips.forEach(x=>x.setAttribute("aria-pressed",x===c?"true":"false"));ta.focus();});
+  ta.addEventListener("input",()=>chips.forEach(x=>x.setAttribute("aria-pressed","false")));
+  ta.focus();$("#rc").onclick=()=>{box.hidden=true;box.innerHTML="";};
+  $("#rs").onclick=async()=>{const why=$("#rr").value.trim()||"Kontakt administratoren.";const e=evById(id);
+    try{await db.doc("events/"+id).update({status:"cancelled",note:"Afvist: "+why});}catch(err){toast("Fejl");return;}
+    if(lise.mine.has(id))liseSms("in",`Ikke godkendt: "${e.title}". ${why}`);toast("Afvist · SMS sendt");};}
+function aKal(m){
+  const cs=calState.admin;
+  m.innerHTML=adminTop("Kalender","Kalender")+(!loaded?`<div class="state">${esc(loadErr||"Henter …")}</div>`:`<div class="cal-wrap">${calendar(cs,events)}${dayPanel(cs.sel,events,true)}</div>`);
+  bindAdminTop();bindCalendar(m,cs,()=>aKal(m));$$("[data-open]",m).forEach(b=>b.onclick=()=>openEvent(b.dataset.open,b));
+}
+function aBorgere(m){
+  const list=[...subs].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  m.innerHTML=adminTop("Borgere","Borgere")+`<div class="kpis"><div class="kpi"><span class="v">${subs.length}</span><span class="l">Tilmeldte borgere</span><span class="d">${subs.filter(x=>x.orgs&&x.orgs.length).length} fra en forening</span></div><div class="kpi"><span class="v">${subs.filter(s=>s.sms).length}</span><span class="l">SMS-invitationer</span></div><div class="kpi"><span class="v">${subs.filter(s=>s.push).length}</span><span class="l">Pushbeskeder</span></div><div class="kpi"><span class="v">${events.reduce((s,e)=>s+(e.participants||[]).filter(x=>x.via==="sms").length,0)}</span><span class="l">Svar via SMS</span></div></div>
+   <section class="section subs"><span class="sec-label">Borgere<span class="badge">${list.length}</span></span>
+   ${list.length?`<div class="thead" aria-hidden="true"><span>Navn</span><span>Forening</span><span>Mobil</span><span>SMS</span><span>Push</span><span>Interesser</span></div>`+list.map(s=>`<div class="trow"><div class="t">${esc(s.name)}${s.verified?` <span class="tag st-ok" title="Nummer bekræftet med kode">${ic("check")}Bekræftet</span>`:""}</div><div>${s.orgs&&s.orgs.length?esc(s.orgs.join(", ")):`<span class="s">Ingen</span>`}</div><div class="num">${esc(mask(s.phone))}</div><div>${s.sms?`<span class="tag st-ok">${ic("check")}Ja</span>`:`<span class="tag st-pen">Nej</span>`}</div><div>${s.push?`<span class="tag st-ok">${ic("check")}Ja</span>`:`<span class="tag st-pen">Nej</span>`}</div><div class="s">${s.cats&&s.cats.length?esc(s.cats.map(catL).join(", ")):"Alt"}</div></div>`).join(""):`<p class="muted" style="padding:8px">Ingen borgere endnu. Skift til borger-versionen, og log ind.</p>`}</section>`;
+  bindAdminTop();
+}
+
+/* SMS-agent (Dorte) */
+function liseSms(dir,text){lise.thread.push({dir,text});const th=$("#lth");if(th){th.innerHTML=threadHtml(lise.thread);th.scrollTop=th.scrollHeight;}}
+function aSms(m){
+  m.innerHTML=adminTop("SMS-agent","SMS-agent")+`<div class="two">
+    <div class="phone" role="region" aria-label="Dortes telefon"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">AI</span><strong>Nørre Aaby-assistenten</strong><small>Tekstbesked · SMS</small></div>
+      <ol class="thread" id="lth" aria-label="SMS mellem Dorte og assistenten" aria-live="polite">${threadHtml(lise.thread)}</ol>
+      <form class="p-input" id="lf2"><label class="sr-only" for="lin">Besked som Dorte</label><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><textarea id="lin" rows="1" placeholder="Tekstbesked"></textarea>${dict?`<button class="pill mic" type="button" id="mic" aria-pressed="false">${ic("mic")}<span>Tal</span></button>`:""}<button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div></div>
+    <div class="card" style="display:grid;gap:12px;align-content:start"><h2 style="font-size:1.3rem">Test som frivillig</h2>
+      <p class="muted">Frivillige opretter arrangementer ved at skrive en SMS. Agenten spørger om det, der mangler, og arrangementet lander under "Til godkendelse".</p>
+      <div class="chips">${["Vi vil holde hoppeland i hallen fredag kl 16 til 19","Julehygge i forsamlingshuset 12. december kl 14","Ja"].map(t=>`<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <button class="pill" type="button" id="noAi" style="justify-self:start">Opret eksempel uden AI</button>
+      <button class="pill" type="button" id="seed" style="justify-self:start">Tilføj testarrangementer</button></div></div>`;
+  bindAdminTop();
+  const th=$("#lth");th.scrollTop=th.scrollHeight;
+  $$("[data-t]",m).forEach(b=>b.onclick=()=>{$("#lin").value=b.dataset.t;$("#lin").focus();});
+  $("#lf2").onsubmit=e=>{e.preventDefault();const v=$("#lin").value.trim();if(!v)return;$("#lin").value="";liseSend(v);};
+  $("#lin").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#lf2").requestSubmit();}});
+  $("#noAi").onclick=exampleNoAi;$("#seed").onclick=seedEvents;bindMic();
+}
+let micBase="",micWired=false;
+function bindMic(){const b=$("#mic");if(!b||!dict)return;
+  if(!micWired){micWired=true;dict.onPartial(({text})=>{const t=$("#lin");if(t)t.value=(micBase+" "+text).trim();});dict.onFinal(({text})=>{micBase=(micBase+" "+text).trim();const t=$("#lin");if(t)t.value=micBase;});
+    dict.onState(({state})=>{const bb=$("#mic");if(bb){const on=state==="listening";bb.setAttribute("aria-pressed",String(on));$("span",bb).textContent=on?"Stop":"Tal";}});}
+  b.onclick=()=>{if(b.getAttribute("aria-pressed")==="true"){dict.stop().catch(()=>{});return;}micBase=$("#lin").value.trim();dict.start().catch(e=>{if(e&&e.code==="not_granted")b.hidden=true;});};}
+function sysPrompt(){return `Du er "Nørre Aaby-assistenten", en AI der svarer på SMS for Nørre Aabys foreninger. Afsender: Dorte, 71 år, Borgerforeningen. Hun er ikke vant til IT.
+I dag: ${dlong(todayIso)} ${TODAY.getFullYear()} (${todayIso}).
+STIL: Kort SMS, højst 3 korte sætninger, enkelt dansk, ingen emojis eller markdown. Ét spørgsmål ad gangen. Bed om svar med ét ord (fx "Svar JA"). Datoer som "fredag 27. november", tider som "kl. 16.00".
+OPRET: 1) Find titel, dato, starttid (gerne sluttid), sted, målgruppe (born, senior, idraet, kultur, ny). Forening = Borgerforeningen, medmindre andet siges. Skriv selv en kort beskrivelse. 2) Kør tjek_overlap; ved overlap nævn det kort og spørg om hun vil flytte eller beholde. 3) Send kort resumé + "Svar JA for at sende til godkendelse." 4) Ved ja: kør opret_arrangement og skriv, hvem der skal godkende (venter_paa), og at hun får en SMS, når de har svaret.
+Opfind aldrig arrangementer.`;}
+const TOOLS=[
+ {name:"tjek_overlap",description:"Arrangementer samme dag på samme sted eller for samme målgruppe.",inputSchema:{type:"object",properties:{dato:{type:"string"},start:{type:"string"},slut:{type:"string"},sted:{type:"string"},kategorier:{type:"array",items:{type:"string"}}},required:["dato","start"]},
+  execute:a=>({overlap:overlaps({id:"_",date:a.dato,start:a.start,end:a.slut||"",place:a.sted||"",cats:a.kategorier||[]}).map(e=>({titel:e.title,forening:e.org,tid:tspan(e),sted:e.place}))})},
+ {name:"opret_arrangement",description:"Send til godkendelse. KUN efter Dorte har svaret ja.",inputSchema:{type:"object",properties:{titel:{type:"string"},forening:{type:"string"},dato:{type:"string"},start:{type:"string"},slut:{type:"string"},sted:{type:"string"},kategorier:{type:"array",items:{type:"string"}},beskrivelse:{type:"string"}},required:["titel","dato","start","sted"]},
+  execute:a=>createEvent({title:a.titel,org:a.forening||"Borgerforeningen",date:a.dato,start:a.start,end:a.slut||"",place:a.sted,cats:a.kategorier||[],desc:a.beskrivelse||""})}
+];
+async function createEvent(d){
+  if(!db)throw new Error("Ingen forbindelse");if(!canWrite)throw new Error("Ingen adgang");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!/^\d{1,2}:\d{2}$/.test(d.start))throw new Error("Dato YYYY-MM-DD, start HH:MM");
+  const e=await newEvent(d,{name:"Dorte",id:"",phone:"11223344",via:"sms"});
+  lise.mine.add(e.id);setTimeout(()=>toast("Nyt arrangement til godkendelse"),200);
+  const a=e.approvals;const w=["formand","sted"].filter(k=>a[k]&&!a[k].svar).map(k=>`${lc1(a[k].rolle)} (${a[k].n})`);
+  return {ok:true,venter_paa:w.length?w:"ingen, det er godkendt"};
+}
+let lBusy=false;
+async function liseSend(text){
+  if(lBusy)return;liseSms("out",text);sample=sample||await use("sample");
+  if(!sample){liseSms("sys","AI virker kun i Claude. Brug 'Opret eksempel uden AI'.");return;}
+  lise.chat.push({role:"user",content:text});lBusy=true;
+  const th=$("#lth");const ty=document.createElement("li");ty.className="typing";ty.setAttribute("aria-hidden","true");ty.innerHTML="<i></i><i></i><i></i>";if(th){th.appendChild(ty);th.scrollTop=th.scrollHeight;}
+  try{const r=await sample(lise.chat.map((x,i)=>i?x:{role:"user",content:sysPrompt()+"\n\nSMS:\n"+x.content}),{cache:false,modelTier:"default",tools:TOOLS});
+    const o=(r.text||"").replace(/\*\*/g,"").trim()||"Prøv at skrive igen.";lise.chat.push({role:"assistant",content:o});ty.remove();liseSms("in",o);}
+  catch(e){lise.chat.pop();ty.remove();liseSms("sys",e&&e.code==="rate_limited"?"Travlt. Prøv igen om lidt.":"Ikke sendt. Prøv igen.");}
+  finally{lBusy=false;}
+}
+async function seedEvents(){
+  if(!db||!canWrite){toast("Ingen adgang til at gemme");return;}
+  const B="Borgerforeningen",F="Forsamlingshuset",H="Hallen",K="Kirken",L="Biblioteket",S="Sportspladsen";
+  const L1=[[1,"10:00","12:00",K,"Gudstjeneste og kirkekaffe","Menighedsrådet",["kultur","senior"],"ok"],[2,"14:00","16:00",F,"Spil og kaffe","Ældre Sagen",["senior"],"ok"],[3,"16:30","17:30",H,"Gymnastik for børn","Idrætsforeningen",["born","idraet"],"ok"],[3,"17:00","19:00",H,"Badminton for alle","Idrætsforeningen",["idraet"],"ok"],[4,"10:00","12:00",L,"Strikkecafé","Biblioteket",["kultur","senior"],"ok"],[5,"18:00","20:30",F,"Fælles spisning",B,["ny","kultur"],"ok"],[6,"19:00","21:00",L,"Forfatteraften","Biblioteket",["kultur"],"pending"],[7,"15:00","18:00",H,"Juletræsfest",B,["born"],"pending"],[8,"16:00","17:15",S,"Fodboldtræning U10","Idrætsforeningen",["born","idraet"],"ok"],[9,"17:00","19:00",F,"Mød naboerne",B,["ny"],"ok"],[10,"14:00","16:00",F,"Julehygge","Ældre Sagen",["senior"],"changed"],[11,"19:00","20:30",K,"Syng julen ind","Menighedsrådet",["kultur"],"ok"],[12,"09:00","10:30",S,"Lørdagsløb","Idrætsforeningen",["idraet"],"ok"],[14,"10:00","14:00",H,"Loppemarked",B,["kultur"],"cancelled"],[15,"15:00","16:30",L,"Børnebiograf","Biblioteket",["born"],"ok"],[16,"10:00","11:30",F,"Cykelhold for seniorer","Idrætsforeningen",["senior","idraet"],"pending"],[18,"17:00","19:00","Spejderhytten","Juleafslutning","Spejderne",["born"],"ok"],[21,"14:00","16:00",F,"Nytårskur",B,["kultur","ny"],"ok"]];
+  const b=$("#seed");b.disabled=true;
+  try{await Promise.all(L1.map(r=>db.collection("events").add({title:r[4],org:r[5],date:iso(addDays(TODAY,r[0])),start:r[1],end:r[2],place:r[3],cats:r[6],desc:"",status:r[7],note:r[7]==="cancelled"?"Aflyst: for få tilmeldte.":r[7]==="changed"?"Ændret af administratoren.":"",participants:[],createdVia:"admin",creator:"Dorte",createdAt:Date.now()})));toast(L1.length+" testarrangementer tilføjet");}
+  catch(e){b.disabled=false;toast("Kunne ikke tilføje testdata");}
+}
+async function exampleNoAi(){const fri=addDays(TODAY,((5-TODAY.getDay()+7)%7)||7);liseSms("out","Vi vil holde hoppeland i hallen fredag kl 16 til 19");
+  try{await createEvent({title:"Hoppeland for børn",org:"Borgerforeningen",date:iso(fri),start:"16:00",end:"19:00",place:"Hallen",cats:["born"],desc:"Hoppeborg for børn."});liseSms("in",`Tak, Dorte. Hoppeland ${dlong(iso(fri))} kl. 16.00–19.00 i Hallen er sendt til godkendelse. Du får en SMS.`);}
+  catch(e){liseSms("sys","Fejl: "+(e.message||""));}}
+
+/* ---------- Start ---------- */
+if(location.hash==="#sms"){location.hash="#borger-besked";bTab="spg";}
+const h=(location.hash.slice(1)||"").split("-");
+if(h[0]==="admin"||h[0]==="borger"){ver=h[0];$$("[data-ver]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.ver===ver)));if(h[1]==="spoerg"){h[1]="besked";bTab="spg";}const ok=(ver==="borger"?BPAGES:APAGES).some(p=>p.id===h[1]);page=ok?h[1]:(ver==="borger"?"kalender":"oversigt");}
+render();
+})();
+</script>
+<style>#demoBar .ds{display:none}@media(max-width:600px){#demoBar{bottom:84px!important;font-size:11px!important;padding:5px 10px!important;white-space:nowrap}#demoBar .dl{display:none}#demoBar .ds{display:inline}}</style><div id="demoBar" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1D1D1B;color:#fff;font:600 13px/1.35 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:94vw">
+<span class="dl">Demo: SMS-agenten er simuleret og forstår faste formuleringer. Data gemmes kun i din browser.</span><span class="ds">Demo · simuleret SMS-agent</span>
+<button onclick="__demoReset()" style="background:#8E1B2C;color:#fff;border:0;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer">Nulstil</button></div></body>
+</html>
