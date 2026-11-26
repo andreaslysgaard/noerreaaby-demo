@@ -296,6 +296,7 @@ body.fullchat .p-head .fc.l{left:6px}body.fullchat .p-head .fc.r{right:8px;font-
 .admin-banner .av{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center}
 .foot{color:var(--muted);font-size:.9rem}
 </style>
+<style>.p-head{position:relative}.demoReset{position:absolute;top:8px;right:10px;background:none;border:0;padding:6px 8px;font:600 12px/1 system-ui,sans-serif;color:#8E1B2C;opacity:.75;cursor:pointer}.demoTag{color:#8E1B2C;font-weight:600}@media(max-width:600px){#demoBar{display:none!important}body.fullchat .demoReset{top:calc(env(safe-area-inset-top,0px) + 8px)}}</style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b10a2b"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NA-hjælper"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
@@ -1481,7 +1482,7 @@ async function spgSend(text){
 }
 function bSpoerg(m){
   m.innerHTML=`<div class="top"><div><div class="crumbs">Spørg om byen, eller opret et arrangement</div><h1>Beskeder</h1></div></div>
-   <div class="two"><div class="phone" role="region" aria-label="Samtale med Nørre Aaby-hjælperen"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">NA</span><strong>Nørre Aaby-hjælperen</strong><small>Tekstbesked · SMS</small></div>
+   <div class="two"><div class="phone" role="region" aria-label="Samtale med Nørre Aaby-hjælperen"><div class="screen"><div class="p-head"><span class="av" aria-hidden="true">NA</span><strong>Nørre Aaby-hjælperen</strong><small>Tekstbesked · SMS<span class="demoTag"> · demo</span></small><button class="demoReset" type="button" onclick="__demoReset()" aria-label="Nulstil demoen">Nulstil</button></div>
      <ol class="thread" id="sth" aria-label="Samtale" aria-live="polite">${spg.thread.length?threadHtml(spg.thread):`<li class="stamp">Skriv "hej", så viser jeg, hvad jeg kan hjælpe med. Du kan også bare skrive dit spørgsmål.</li>`}</ol>
      <form class="p-input" id="sf"><label class="sr-only" for="sin">Skriv til hjælperen</label><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><textarea id="sin" rows="1" placeholder="Tekstbesked"></textarea><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div></div>
    <div class="card" style="display:grid;gap:12px;align-content:start"><h2 style="font-size:1.3rem">Prøv at spørge om</h2>
